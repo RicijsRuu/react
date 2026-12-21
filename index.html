@@ -1,0 +1,2378 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reaģentu un pārvērtību trenažieris — Ķīmijas olimpiāde</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    sub, sup {
+      font-size: 0.72em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+    }
+    sup { top: -0.45em; }
+    sub { bottom: -0.22em; }
+    .glass-nav { backdrop-filter: blur(12px); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#090e1c] dark:text-slate-100 min-h-screen transition-colors duration-200 antialiased">
+  <!-- Augšējā navigācijas josla -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/90 dark:border-slate-800/90 bg-white/85 dark:bg-[#090e1c]/85 glass-nav">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 via-sky-500 to-indigo-600 flex items-center justify-center text-white font-extrabold shadow-md shadow-sky-500/20 select-none">
+          <span class="text-sm">→ ?</span>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-extrabold tracking-tight">
+            Reaģentu un pārvērtību trenažieris
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Izdomā reaģentu / apstākļus, kas pārved no sākotnējās vielas uz gala produktu
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <nav aria-label="Galvenie režīmi" class="flex items-center bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+          <button id="tabPractice" onclick="switchView('practice')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-sm">
+            Trenažieris
+          </button>
+          <button id="tabTrivial" onclick="switchView('trivial')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+            Triviālie → Formula
+          </button>
+          <button id="tabList" onclick="switchView('list')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+            Visas pārvērtības
+          </button>
+          <button id="tabManage" onclick="switchView('manage')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+            + Redaktors / Imports
+          </button>
+        </nav>
+
+        <button id="themeToggle" onclick="toggleTheme()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium transition">
+          <span id="themeIcon">🌙 Tumšs</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Paziņojumu josla -->
+  <div id="toastBanner" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-3 hidden">
+    <div id="toastBox" class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-sm">
+      <span id="toastMessage"></span>
+      <button onclick="hideToast()" class="text-xs opacity-75 hover:opacity-100 px-2 py-0.5 rounded">Aizvērt ✕</button>
+    </div>
+  </div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Progresa un filtru josla -->
+    <section aria-label="Progresa kopsavilkums" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#10182e] p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-base sm:text-lg font-bold">Olimpiādes pārvērtību progress</h2>
+            <span id="progressPill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+              0% atzīmēts kā "Zinu"
+            </span>
+          </div>
+          <p id="progressHint" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Sāc ar 50%+ jau zināmajām reakcijām un atzīmē tās kā "Zinu", lai fokuss paliek uz vēl neapgūtajām.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 px-3 py-2">
+            <div id="cntTotal" class="text-base sm:text-lg font-extrabold">0</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Kopā posmu</div>
+          </div>
+          <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/25 px-3 py-2">
+            <div id="cntKnown" class="text-base sm:text-lg font-extrabold text-emerald-600 dark:text-emerald-400">0</div>
+            <div class="text-[11px] text-emerald-700/80 dark:text-emerald-300/80">Zinu</div>
+          </div>
+          <div class="rounded-xl bg-amber-500/10 border border-amber-500/25 px-3 py-2">
+            <div id="cntReview" class="text-base sm:text-lg font-extrabold text-amber-600 dark:text-amber-400">0</div>
+            <div class="text-[11px] text-amber-700/80 dark:text-amber-300/80">Jāatkārto</div>
+          </div>
+          <div class="rounded-xl bg-sky-500/10 border border-sky-500/25 px-3 py-2">
+            <div id="cntHasAns" class="text-base sm:text-lg font-extrabold text-sky-600 dark:text-sky-400">0</div>
+            <div class="text-[11px] text-sky-700/80 dark:text-sky-300/80">Ar reaģentu</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative w-full h-3.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+        <div id="progressFill" class="h-full rounded-full bg-gradient-to-r from-sky-500 via-teal-400 to-emerald-500 transition-all duration-500" style="width: 0%;"></div>
+        <div title="50% sākuma atzīme" class="absolute top-0 bottom-0 left-1/2 w-0.5 bg-slate-900/40 dark:bg-white/40"></div>
+      </div>
+
+      <!-- Grupu un statusa filtri -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+        <div>
+          <label for="groupSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+            Grupa / shēma
+          </label>
+          <select id="groupSelect" onchange="onFilterChange()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs sm:text-sm">
+            <option value="ALL">Visas grupas un shēmas</option>
+            <optgroup label="Galvenās grupas">
+              <option value="GRP:IA">IA grupa (Li, Na, K, Cs)</option>
+              <option value="GRP:IIA">IIA grupa (Be, Mg, Ca, Ba)</option>
+              <option value="GRP:IIIA">IIIA grupa (B, Ga, In, Tl, Al)</option>
+              <option value="GRP:IVA">IVA grupa (C, Si, Ge, Sn, Pb)</option>
+              <option value="GRP:VA">VA grupa (N, NH3, P, As, Sb, Bi)</option>
+              <option value="GRP:VIA">VIA grupa (S, Se, Te)</option>
+            </optgroup>
+            <optgroup label="Konkrētas apakšshēmas / elementi">
+              <option value="IA grupa (Li, Na, K, Cs)">IA grupa (1.–50.)</option>
+              <option value="IIA grupa (Be, Mg, Ca, Ba)">IIA grupa (1.–63.)</option>
+              <option value="IIIA grupa — Bors">Bors (1.–13.)</option>
+              <option value="IIIA grupa — Ga, In, Tl">Gallijs, indijs, tallijs (1.–16.)</option>
+              <option value="IIIA grupa — Alumīnijs">Alumīnijs (1.–45.)</option>
+              <option value="IVA grupa — Ogleklis un silīcijs">Ogleklis un silīcijs (1.–55.)</option>
+              <option value="IVA grupa — Ge, Sn, Pb">Ģermānijs, alva un svins (1.–22.)</option>
+              <option value="VA grupa — Slāpeklis">Slāpeklis (1.–50.)</option>
+              <option value="VA grupa — Amonjaks">Amonjaks (1.–12.)</option>
+              <option value="VA grupa — Fosfors">Fosfors (1.–26.)</option>
+              <option value="VA grupa — Arsēns">Arsēns (1.–8.)</option>
+              <option value="VA grupa — Antimons">Antimons (1.–11.)</option>
+              <option value="VA grupa — Bismuts">Bismuts (1.–6.)</option>
+              <option value="VIA grupa — Sērs">Sērs (1.–42.)</option>
+              <option value="VIA grupa — Selēns">Selēns (1.–17.)</option>
+              <option value="VIA grupa — Telūrs">Telūrs (1.–3.)</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div>
+          <label for="statusSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+            Zināšanu filtrs
+          </label>
+          <select id="statusSelect" onchange="onFilterChange()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs sm:text-sm">
+            <option value="ALL">Visi posmi</option>
+            <option value="not_known">Vēl jāapgūst (Nezinu + Jāatkārto)</option>
+            <option value="unknown">Tikai "Nezinu"</option>
+            <option value="review">Tikai "Jāatkārto"</option>
+            <option value="known">Tikai "Zinu"</option>
+            <option value="missing_reagent">Bez ierakstīta reaģenta</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="searchBox" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+            Meklēt vielu vai numuru
+          </label>
+          <input id="searchBox" type="text" oninput="onFilterChange()" placeholder="Piem., Na2O2, CaC2, #25, H2SO4..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs sm:text-sm" />
+        </div>
+
+        <div class="flex items-end gap-2">
+          <button onclick="shuffleQueue()" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition">
+            🔀 Samaisīt
+          </button>
+          <button onclick="resetAllFilters()" class="px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            Notīrīt
+          </button>
+        </div>
+      </div>
+
+      <!-- Triviālo nosaukumu attēlošanas režīms (Formula / Nosaukums / Abi) -->
+      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Kā rādās triviālie nosaukumi:
+          </span>
+          <span class="text-xs text-slate-400 dark:text-slate-500">
+            (darbojas gan spēles režīmā, gan pārvērtību skatos)
+          </span>
+        </div>
+
+        <div id="globalTrivialDisplayToggle" role="group" aria-label="Kā rādās triviālie nosaukumi" class="inline-flex items-center bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800 self-start sm:self-auto">
+          <button type="button" data-trivial-mode="formula" onclick="setTrivialDisplayMode('formula')" class="trivial-mode-btn px-3 py-1 rounded-lg text-xs font-semibold transition">
+            Formula
+          </button>
+          <button type="button" data-trivial-mode="name" onclick="setTrivialDisplayMode('name')" class="trivial-mode-btn px-3 py-1 rounded-lg text-xs font-semibold transition">
+            Nosaukums
+          </button>
+          <button type="button" data-trivial-mode="both" onclick="setTrivialDisplayMode('both')" class="trivial-mode-btn px-3 py-1 rounded-lg text-xs font-semibold transition">
+            Abi
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKATS 1: INTERAKTĪVAIS TRENAŽIERIS ("Izdomā reaģentu / kas tiek pievienots") -->
+    <section id="viewPractice" class="space-y-4">
+      <div id="trainerCardMount"></div>
+    </section>
+
+    <!-- SKATS 1B: ATSEVIŠĶS SPĒLES REŽĪMS ("Triviālie nosaukumi -> Formula") -->
+    <section id="viewTrivial" class="hidden space-y-4">
+      <div id="trivialGameMount"></div>
+    </section>
+
+    <!-- SKATS 2: VISU PĀRVĒRTĪBU SARAKSTS UN ĀTRĀ ATBILŽU REDAKCIJA -->
+    <section id="viewList" class="hidden space-y-4">
+      <div class="flex items-center justify-between px-1">
+        <p id="listSummaryText" class="text-sm font-medium text-slate-600 dark:text-slate-300"></p>
+      </div>
+      <div id="listCardsMount" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      <div id="emptyListMount" class="hidden rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center space-y-2">
+        <p class="font-bold">Nav atrastu pārvērtību ar izvēlētajiem filtriem.</p>
+        <button onclick="resetAllFilters()" class="px-4 py-2 rounded-xl bg-sky-500 text-white text-xs sm:text-sm font-semibold">Notīrīt filtrus</button>
+      </div>
+    </section>
+
+    <!-- SKATS 3: REDAKTORS, MASVEIDA ATBILŽU / PĀRVĒRTĪBU IMPORTS UN JSON -->
+    <section id="viewManage" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Pievienot / rediģēt vienu pārvērtību -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#10182e] p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 id="editorHeading" class="text-lg font-bold">Pievienot jaunu pārvērtību posmu</h2>
+            <button id="cancelEditBtn" onclick="cancelEdit()" class="hidden text-xs font-semibold text-rose-500 hover:underline">
+              Atcelt rediģēšanu
+            </button>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Formulas kā <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">H2SO4</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">Na2[Zn(OH)4]</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">Fe^2+</code> automātiski attēlojas ar apakšindeksiem un augšindeksiem.
+          </p>
+
+          <form id="stepForm" onsubmit="submitStepForm(event)" class="space-y-3">
+            <input type="hidden" id="editStepId" value="" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                  Grupa / shēma *
+                </label>
+                <input id="fGroup" type="text" required list="groupSuggestions" placeholder="Piem., IA grupa (Li, Na, K, Cs)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm" />
+                <datalist id="groupSuggestions"></datalist>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                  Nr. shēmā
+                </label>
+                <input id="fNum" type="text" placeholder="Piem., 25 vai 26/27" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-mono" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                  Sākotnējā viela *
+                </label>
+                <input id="fFrom" type="text" required placeholder="Piem., Na2O2" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-mono" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                  Gala produkts *
+                </label>
+                <input id="fTo" type="text" required placeholder="Piem., H2O2" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-mono" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Reaģents / kas tiek pievienots / apstākļi (atbilde)
+              </label>
+              <input id="fReagent" type="text" placeholder="Piem., + HCl (auksta/atšķaidīta) vai t°, katalizators" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Reakcijas vienādojums / piezīme (pēc izvēles)
+              </label>
+              <input id="fNote" type="text" placeholder="Piem., Na2O2 + 2HCl -> 2NaCl + H2O2" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-mono" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Statuss
+              </label>
+              <select id="fStatus" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm">
+                <option value="unknown">Nezinu</option>
+                <option value="review">Jāatkārto</option>
+                <option value="known">Zinu</option>
+              </select>
+            </div>
+
+            <button type="submit" id="saveStepBtn" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 text-white font-semibold text-sm shadow-sm transition">
+              Saglabāt pārvērtību
+            </button>
+          </form>
+        </div>
+
+        <!-- Masveida imports + atbilžu bilžu atjaunināšana + JSON -->
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#10182e] p-5 sm:p-6 shadow-sm space-y-4">
+            <h2 class="text-lg font-bold">Masveida imports no teksta (kad atnāk atbilžu bildes)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Katru pārvērtību raksti jaunā rindā formātā:
+              <br /><code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">Grupa | Nr. | Sākuma viela | Gala produkts | Reaģents/apstākļi | Piezīme</code>
+              <br />Ja ierakstīsi grupu un numuru, kas jau ir sarakstā, aplikācija atjauninās tā reaģentu un piezīmi!
+            </p>
+            <textarea id="bulkLinesInput" rows="5" placeholder="IA grupa (Li, Na, K, Cs) | 25 | Na2O2 | H2O2 | + HCl | Na2O2 + 2HCl -> 2NaCl + H2O2&#10;IIA grupa (Be, Mg, Ca, Ba) | 9 | CaC2 | C2H2 | + H2O | CaC2 + 2H2O -> C2H2 + Ca(OH)2" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2 text-xs sm:text-sm font-mono"></textarea>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="runBulkImport()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition">
+                Importēt / atjaunināt rindas
+              </button>
+              <button onclick="insertBulkTemplate()" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition">
+                Ievietot paraugu
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#10182e] p-5 sm:p-6 shadow-sm space-y-4">
+            <h2 class="text-lg font-bold">JSON eksports / imports un sākuma shēmas</h2>
+            <div class="flex flex-wrap gap-2.5">
+              <button onclick="exportJsonFile()" class="px-3.5 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold transition">
+                ⬇ Eksportēt JSON
+              </button>
+              <label class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold cursor-pointer transition">
+                ⬆ Importēt JSON
+                <input type="file" accept=".json,application/json" onchange="importJsonFile(event)" class="hidden" />
+              </label>
+              <button onclick="resetToAllDiagramChains()" class="px-3.5 py-2 rounded-xl border border-sky-500/40 text-sky-600 dark:text-sky-400 hover:bg-sky-500/10 text-xs sm:text-sm font-semibold transition">
+                Atjaunot visas shēmu ķēdes
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'chem_reagent_trainer_v2';
+    const THEME_KEY = 'chem_reagent_trainer_theme_v1';
+    const TRIVIAL_MODE_KEY = 'chem_trivial_display_mode_v1';
+    const TRIVIAL_STATUS_KEY = 'chem_trivial_item_status_v1';
+
+    /**
+     * Pilns reakciju un reaģentu saraksts no atbilžu lapām (13.–25. lpp.)
+     * un periodiskās tabulas shēmām (IA–VIA grupas).
+     */
+    const ANSWER_SHEET_STEPS = [
+      // IA grupa (Li, Na, K, Cs) — 13.–14. lpp.
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '1', from: 'K', to: 'KO2', reagent: '+ O2', equation: 'K + O2 → KO2' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '2', from: 'KO2', to: 'O2', reagent: '+ CO2', equation: '4KO2 + 2CO2 → 3O2↑ + 2K2CO3' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '3', from: 'Na', to: 'Na2O2', reagent: '+ O2', equation: 'O2 + 2Na → Na2O2', note: 'O2 + 2e- → 2O^-1 (|1); Na - e- → Na^+1 (|2)' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '4', from: 'Na2O2', to: 'NaOH', reagent: '+ H2O', equation: 'Na2O2 + 2H2O → 2NaOH + H2O2' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '5', from: 'NaOH', to: 'H2', reagent: '+ Zn + H2O', equation: '2NaOH + Zn + 2H2O → H2↑ + Na2[Zn(OH)4]', note: '2OH- + Zn + 2H2O → H2↑ + [Zn(OH)4]^2-' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '6', from: 'H2', to: 'LiH', reagent: '+ Li, t', equation: 'H2 + 2Li ⇄(t) 2LiH' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '7', from: 'LiH', to: 'LiOH', reagent: '+ H2O', equation: 'LiH + H2O → LiOH + H2↑', note: '2H^-1 - 2e- → H2^0 (|1); 2H^+1 + 2e- → H2^0 (|1)' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '8', from: 'LiOH', to: 'LiNO3 + LiNO2', reagent: '+ NO2', equation: '2LiOH + 2NO2 → LiNO3 + LiNO2 + H2O', note: '2OH- + 2NO2 → NO3- + NO2- + H2O' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '9', from: 'H2', to: 'NaH', reagent: '+ Na, t', equation: 'H2 + 2Na ⇄(t) 2NaH' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '10', from: 'NaH', to: 'NaOH', reagent: '+ H2O', equation: 'NaH + H2O → NaOH + H2↑' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '11', from: 'NaOH', to: 'Na2CO3', reagent: '+ CO2', equation: '2NaOH + CO2 → Na2CO3 + H2O' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '12', from: 'Na2CO3', to: 'kristāliskā soda', reagent: '+ 10H2O', equation: 'Na2CO3 + 10H2O → Na2CO3·10H2O' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '13', from: 'Na2CO3', to: 'kaustiskā soda', reagent: '+ Ca(OH)2', equation: 'Na2CO3 + Ca(OH)2 → 2NaOH + CaCO3↓' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '14', from: 'Na2CO3', to: 'dzeramā soda', reagent: '+ CO2 + H2O', equation: 'Na2CO3 + CO2 + H2O → 2NaHCO3' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '15', from: 'dzeramā soda', to: 'CH3COONa', reagent: '+ CH3COOH', equation: 'NaHCO3 + CH3COOH → CH3COONa + CO2↑ + H2O' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '16', from: 'NaOH', to: 'Na', reagent: 'līdzstrāva', equation: '4NaOH →(līdzstrāva) 4Na + O2↑ + 2H2O', note: 'K(-): Na+ + e- → Na (|4); A(+): 4OH- - 4e- → O2↑ + 2H2O (|1)' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '17', from: 'Na', to: 'C2H5ONa', reagent: '+ C2H5OH', equation: '2Na + 2C2H5OH → 2C2H5ONa + H2↑' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '18', from: 'Na', to: 'C6H5ONa', reagent: '+ C6H5OH', equation: '2Na + 2C6H5OH → 2C6H5ONa + H2↑' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '19', from: 'Na', to: 'C4H10', reagent: '+ C2H5Cl', equation: '2Na + 2C2H5Cl → C4H10 + 2NaCl' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '20', from: 'NaOH', to: 'Na2[Zn(OH)4]', reagent: '+ Zn(OH)2', equation: '2NaOH + Zn(OH)2 → Na2[Zn(OH)4]' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '21', from: 'Na2[Zn(OH)4]', to: 'NaNO3', reagent: '+ HNO3', equation: 'Na2[Zn(OH)4] + 4HNO3 → 2NaNO3 + Zn(NO3)2 + 4H2O' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '22', from: 'NaNO3', to: 'O2', reagent: 't', equation: '2NaNO3 →(t) O2↑ + 2NaNO2' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '23', from: 'O2', to: 'Li2O', reagent: '+ Li', equation: 'O2 + 4Li → 2Li2O' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '24', from: 'Li2O', to: 'LiOH', reagent: '+ H2O', equation: 'Li2O + H2O → 2LiOH' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '25', from: 'Na2O2', to: 'H2O2', reagent: '+ HCl', equation: 'Na2O2 + 2HCl → H2O2 + 2NaCl' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '26', from: 'Na2O2', to: 'Na2O', reagent: '+ Na, t', equation: 'Na2O2 + 2Na →(t) 2Na2O' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '27', from: 'Na2O', to: 'Na2O2', reagent: '+ O2, t', equation: '2Na2O + O2 →(t) 2Na2O2' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '28', from: 'Na2O', to: 'Na2SO4', reagent: '+ H2SO4', equation: 'Na2O + H2SO4 → Na2SO4 + H2O' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '29', from: 'Na2SO4', to: 'Na2SO4·10H2O', reagent: '+ 10H2O', equation: 'Na2SO4 + 10H2O → Na2SO4·10H2O' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '30', from: 'KO3', to: 'O2', reagent: '+ CO2', equation: '4KO3 + 2CO2 → 5O2↑ + 2K2CO3' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '31', from: 'KO2', to: 'K2SO4', reagent: '+ H2SO4', equation: '2KO2 + H2SO4 → K2SO4 + H2O2 + O2↑' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '32', from: 'K', to: 'Al', reagent: '+ AlCl3, t', equation: '3K + AlCl3 →(t) Al + 3KCl' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '33', from: 'K', to: 'KNH2', reagent: '+ NH3(šķīd.), kat., t', equation: '2K + 2NH3(šķīd.) →(kat., t) 2KNH2 + H2↑' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '34', from: 'KNH2', to: 'KOH', reagent: '+ H2O', equation: 'KNH2 + H2O → KOH + NH3↑' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '35', from: 'KOH', to: 'KF + H2O + OF2', reagent: '+ F2', equation: '2KOH + 2F2 → 2KF + H2O↑ + OF2↑' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '36', from: 'KOH', to: 'Bertolē sāls', reagent: '+ Cl2, t', equation: '6KOH + 3Cl2 →(t) KClO3 + 5KCl + 3H2O' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '37', from: 'KOH', to: 'K2SiO3 + H2', reagent: '+ Si + H2O, t', equation: '2KOH + Si + H2O →(t) K2SiO3 + 2H2↑' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '38', from: 'Bertolē sāls', to: 'KCl', reagent: 't, kat.', equation: '2KClO3 →(t, kat.) 2KCl + 3O2↑' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '39', from: 'KCl', to: 'K', reagent: 'līdzstrāva', equation: '2KCl →(līdzstrāva) 2K + Cl2↑' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '40', from: 'kodīgais kālijs', to: 'K', reagent: 'līdzstrāva', equation: '4KOH →(līdzstrāva) 4K + O2↑ + 2H2O' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '41', from: 'K', to: 'kodīgais kālijs', reagent: '+ H2O', equation: '2K + 2H2O → 2KOH + H2↑' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '42', from: 'kodīgais kālijs', to: 'potaša', reagent: '+ CO2', equation: '2KOH + CO2 → K2CO3 + H2O' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '43', from: 'potaša', to: 'kodīgais kālijs', reagent: '+ Ca(OH)2', equation: 'K2CO3 + Ca(OH)2 → 2KOH + CaCO3↓' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '44', from: 'kodīgais kālijs', to: 'H2O', reagent: '+ HCl', equation: 'KOH + HCl → H2O + KCl' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '45', from: 'H2O', to: 'CsOH', reagent: '+ CsO2', equation: '2H2O + 2CsO2 → 2CsOH + O2↑ + H2O2' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '46', from: 'CsOH', to: 'Cs2CO3', reagent: '+ CO2', equation: '2CsOH + CO2 → Cs2CO3 + H2O' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '47', from: 'Cs2CO3', to: 'CsCl', reagent: '+ HCl', equation: 'Cs2CO3 + 2HCl → 2CsCl + CO2↑ + H2O' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '48', from: 'CsCl', to: 'Cs', reagent: '+ Mg, t', equation: '2CsCl + Mg →(t) 2Cs↑ + MgCl2' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '49', from: 'Cs', to: 'CsO2', reagent: '+ O2', equation: 'Cs + O2 → CsO2' },
+      { group: 'IA grupa (Li, Na, K, Cs)', num: '50', from: 'CsO2', to: 'CsO3', reagent: '+ O3', equation: 'CsO2 + O3 → CsO3 + O2↑' },
+
+      // IIA grupa (Be, Mg, Ca, Ba) — 14.–16. lpp.
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '1', from: 'Na2[Be(OH)4]', to: 'BeCl2', reagent: '+ HCl', equation: 'Na2[Be(OH)4] + 4HCl → BeCl2 + 2NaCl + 4H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '2', from: 'Be', to: 'BeCl2', reagent: '+ HCl', equation: 'Be + 2HCl → BeCl2 + H2↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '3', from: 'Be', to: 'Na2[Be(OH)4]', reagent: '+ NaOH + H2O', equation: 'Be + 2NaOH + 2H2O → Na2[Be(OH)4] + H2↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '4', from: 'Be(OH)2', to: 'Na2[Be(OH)4]', reagent: '+ NaOH', equation: 'Be(OH)2 + 2NaOH → Na2[Be(OH)4]' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '5', from: 'Be2C', to: 'Be(OH)2 + CH4', reagent: '+ H2O', equation: 'Be2C + 4H2O → 2Be(OH)2↓ + CH4↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '6', from: 'Be2C', to: 'purva gāze', reagent: '+ H2O', equation: 'Be2C + 4H2O → CH4↑ + 2Be(OH)2↓' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '7', from: 'CH4', to: 'C2H2', reagent: 't', equation: '2CH4 ⇄(t) C2H2 + 3H2' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '8', from: 'CaC2', to: 'C2H2', reagent: '+ H2O', equation: 'CaC2 + 2H2O → C2H2↑ + Ca(OH)2' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '9', from: 'CaO', to: 'CaC2', reagent: '+ 3C, t', equation: 'CaO + 3C →(t) CaC2 + CO↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '10', from: 'CaO', to: 'CaF2', reagent: '+ 2HF', equation: 'CaO + 2HF → CaF2 + H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '11', from: 'CaO', to: 'dzēstie kaļķi', reagent: '+ H2O', equation: 'CaO + H2O → Ca(OH)2' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '12', from: 'Ca', to: 'CaO', reagent: '+ O2, t', equation: '2Ca + O2 →(t) 2CaO' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '13', from: 'Ca', to: 'CaF2', reagent: '+ F2', equation: 'Ca + F2 → CaF2' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '14', from: 'Ca', to: 'CaH2', reagent: '+ H2, t', equation: 'Ca + H2 →(t) CaH2' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '15', from: 'CaH2', to: 'kaļķu piens', reagent: '+ H2O', equation: 'CaH2 + 2H2O → Ca(OH)2 + 2H2↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '16', from: 'kaļķu piens', to: 'Ca(NO3)2 + Ca(NO2)2', reagent: '+ NO2', equation: '2Ca(OH)2 + 4NO2 → Ca(NO3)2 + Ca(NO2)2 + 2H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '17', from: 'Ca(OH)2', to: 'precipitāts', reagent: '+ H3PO4', equation: 'Ca(OH)2 + H3PO4 → CaHPO4·2H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '18', from: 'Ca3(PO4)2', to: 'divkāršais superfosfāts', reagent: '+ H3PO4', equation: 'Ca3(PO4)2 + 4H3PO4 → 3Ca(H2PO4)2' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '19', from: 'kaļķu piens', to: 'CaSO4', reagent: '+ H2SO4', equation: 'Ca(OH)2 + H2SO4 → CaSO4 + 2H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '20', from: 'CaSO4', to: 'CaSO4·2H2O', reagent: '+ 2H2O', equation: 'CaSO4 + 2H2O → CaSO4·2H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '21', from: 'CaSO4·2H2O', to: 'CaSO4·0,5H2O', reagent: 't', equation: 'CaSO4·2H2O →(t) CaSO4·0,5H2O + 1,5H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '22', from: 'kaļķu piens', to: 'CaCO3', reagent: '+ CO2', equation: 'Ca(OH)2 + CO2 → CaCO3↓ + H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '23', from: 'Ca(HCO3)2', to: 'CaCO3', reagent: 't', equation: 'Ca(HCO3)2 →(t) CaCO3↓ + CO2↑ + H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '24', from: 'CaCO3', to: 'Ca(HCO3)2', reagent: '+ CO2 + H2O', equation: 'CaCO3 + CO2 + H2O → Ca(HCO3)2' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '25', from: 'Ca(HCO3)2', to: 'Ca(NO3)2', reagent: '+ HNO3', equation: 'Ca(HCO3)2 + 2HNO3 → Ca(NO3)2 + 2CO2↑ + 2H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '26', from: 'Ca(NO3)2', to: 'CaO + NO2 + O2', reagent: 't', equation: '2Ca(NO3)2 →(t) 2CaO + 4NO2↑ + O2↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '27', from: 'Ca(HCO3)2', to: 'CaCl2 + CO2', reagent: '+ HCl', equation: 'Ca(HCO3)2 + 2HCl → 2CO2↑ + CaCl2 + 2H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '28', from: 'CaCO3', to: 'CO2 + CaO', reagent: 't', equation: 'CaCO3 ⇄(t) CO2↑ + CaO' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '29', from: 'CO2', to: 'BaCO3', reagent: '+ Ba(OH)2', equation: 'CO2 + Ba(OH)2 → BaCO3 + H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '30', from: 'BaCO3', to: 'Ba(NO3)2', reagent: '+ HNO3', equation: 'BaCO3 + 2HNO3 → Ba(NO3)2 + CO2↑ + H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '31', from: 'Ba(NO3)2', to: 'BaO', reagent: 't', equation: '2Ba(NO3)2 →(t) 2BaO + 4NO2↑ + O2↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '32', from: 'BaO', to: 'Ba(NO3)2', reagent: '+ HNO3', equation: 'BaO + 2HNO3 → Ba(NO3)2 + H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '33', from: 'BaSO4', to: 'BaO', reagent: 't', equation: '2BaSO4 →(t) 2BaO + 2SO2↑ + O2↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '34', from: 'BaSO4', to: 'BaS', reagent: '+ 4C, t', equation: 'BaSO4 + 4C →(t) BaS + 4CO↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '35', from: 'BaO', to: 'BaO2', reagent: '+ O2, t', equation: '2BaO + O2 →(t) 2BaO2' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '36', from: 'BaO2', to: 'H2O2', reagent: '+ H2SO4', equation: 'BaO2 + H2SO4 → H2O2 + BaSO4↓' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '37', from: 'BaO', to: 'BaCl2', reagent: '+ HCl', equation: 'BaO + 2HCl → BaCl2 + H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '38', from: 'BaCl2', to: 'BaCrO4', reagent: '+ K2CrO4', equation: 'BaCl2 + K2CrO4 → BaCrO4↓ + 2KCl' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '39', from: 'BaO', to: 'barīta ūdens', reagent: '+ H2O', equation: 'BaO + H2O → Ba(OH)2' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '40', from: 'barīta ūdens', to: 'Ba3N2', reagent: '+ NH3, t', equation: 'Ba3N2 + 6H2O → 3Ba(OH)2 + 2NH3↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '41', from: 'MgCO3', to: 'CO2', reagent: '+ HCl', equation: 'MgCO3 + 2HCl → CO2↑ + H2O + MgCl2' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '42', from: 'MgO', to: 'MgCO3', reagent: '+ CO2, t', equation: 'MgO + CO2 ⇄(t) MgCO3' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '43', from: 'MgO', to: 'Mg', reagent: '+ C, t = 2000 °C', equation: 'MgO + C →(t = 2000 °C) Mg↑ + CO↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '44', from: 'Mg', to: 'Mg2Si', reagent: '+ Si, t', equation: '2Mg + Si →(t) Mg2Si' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '45', from: 'Mg', to: 'MgS', reagent: '+ S, t', equation: 'Mg + S →(t) MgS' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '46', from: 'MgS', to: 'H2S', reagent: '+ HCl', equation: 'MgS + 2HCl → H2S↑ + MgCl2' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '47', from: 'Mg', to: 'MgCl2', reagent: '+ Cl2, t', equation: 'Mg + Cl2 →(t) MgCl2' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '48', from: 'MgCl2', to: 'MgOHCl', reagent: '+ Mg(OH)2', equation: 'MgCl2 + Mg(OH)2 → 2MgOHCl' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '49', from: 'MgCl2', to: 'NH4MgPO4', reagent: '+ Na2HPO4 + NH4OH', equation: 'MgCl2 + Na2HPO4 + NH4OH → NH4MgPO4↓ + 2NaCl + H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '50', from: 'Mg', to: 'MgO + C', reagent: '+ CO2, t', equation: '2Mg + CO2 →(t) 2MgO + C' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '51', from: 'Mg', to: 'Mg(NO3)2 + NH4NO3', reagent: '+ HNO3', equation: '4Mg + 10HNO3 → 4Mg(NO3)2 + NH4NO3 + 3H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '52', from: 'Mg', to: 'Mg(OH)2', reagent: '+ H2O, t', equation: 'Mg + 2H2O →(t) Mg(OH)2 + H2↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '53', from: 'MgSO4', to: 'rūgtais sāls', reagent: '+ 7H2O', equation: 'MgSO4 + 7H2O → MgSO4·7H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '54', from: 'Mg(OH)2', to: 'MgSO4', reagent: '+ H2SO4', equation: 'Mg(OH)2 + H2SO4 → MgSO4 + 2H2O' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '55', from: 'Mg(OH)2', to: 'MgCl2 + NH3·H2O', reagent: '+ NH4Cl', equation: 'Mg(OH)2 + 2NH4Cl → 2NH3·H2O + MgCl2' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '56', from: 'Mg3P2', to: 'Mg(OH)2 + PH3', reagent: '+ H2O, t', equation: 'Mg3P2 + 6H2O →(t) 3Mg(OH)2↓ + 2PH3↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '57', from: 'P', to: 'Mg3P2', reagent: '+ Mg, t', equation: '2P + 3Mg →(t) Mg3P2' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '58', from: 'Ca3(PO4)2', to: 'P', reagent: '+ C + SiO2, t', equation: 'Ca3(PO4)2 + 5C + 3SiO2 →(t) 2P↑ + 3CaSiO3 + 5CO↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '59', from: 'CaCl2', to: 'Ca3(PO4)2', reagent: '+ Na3PO4', equation: '3CaCl2 + 2Na3PO4 → Ca3(PO4)2↓ + 6NaCl' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '60', from: 'Ca', to: 'CaCl2', reagent: '+ Cl2, t', equation: 'Ca + Cl2 →(t) CaCl2' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '61', from: 'CaCl2', to: 'Ca', reagent: 'līdzstrāva', equation: 'CaCl2 →(līdzstrāva) Ca + Cl2↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '62', from: 'Ca', to: 'kaļķu piens', reagent: '+ H2O', equation: 'Ca + 2H2O → Ca(OH)2 + H2↑' },
+      { group: 'IIA grupa (Be, Mg, Ca, Ba)', num: '63', from: 'kaļķu piens', to: 'Ca3(PO4)2', reagent: '+ H3PO4', equation: '3Ca(OH)2 + 2H3PO4 → Ca3(PO4)2↓ + 6H2O' },
+
+      // IIIA grupa — Bors (1.–13.) — 16. lpp.
+      { group: 'IIIA grupa — Bors', num: '1', from: 'B', to: 'H3BO3', reagent: '+ H2SO4(konc.), t', equation: '2B + 3H2SO4(konc.) →(t) 2H3BO3 + 3SO2↑' },
+      { group: 'IIIA grupa — Bors', num: '2', from: 'B', to: 'B2O3', reagent: '+ O2, t', equation: '4B + 3O2 →(t) 2B2O3' },
+      { group: 'IIIA grupa — Bors', num: '3', from: 'B', to: 'H3BO3', reagent: '+ HNO3(konc.), t', equation: 'B + 3HNO3(konc.) →(t) H3BO3 + 3NO2↑' },
+      { group: 'IIIA grupa — Bors', num: '4', from: 'B', to: 'Na2B4O7', reagent: '+ NaOH + O2, t', equation: '4B + 2NaOH + 3O2 →(t) Na2B4O7 + H2O' },
+      { group: 'IIIA grupa — Bors', num: '5', from: 'H3BO3', to: 'Na2B4O7', reagent: '+ NaOH', equation: '4H3BO3 + 2NaOH → Na2B4O7 + 7H2O' },
+      { group: 'IIIA grupa — Bors', num: '6', from: 'Na2B4O7', to: 'H3BO3', reagent: '+ H2SO4 + H2O', equation: 'Na2B4O7 + H2SO4 + 5H2O → 4H3BO3 + Na2SO4' },
+      { group: 'IIIA grupa — Bors', num: '7', from: 'H3BO3', to: 'B2O3', reagent: 't', equation: '2H3BO3 →(t) B2O3 + 3H2O' },
+      { group: 'IIIA grupa — Bors', num: '8', from: 'B2O3', to: 'B', reagent: '+ Mg, t', equation: 'B2O3 + 3Mg →(t) 2B + 3MgO' },
+      { group: 'IIIA grupa — Bors', num: '9', from: 'B', to: 'Mg3B2', reagent: '+ Mg, t', equation: '2B + 3Mg →(t) Mg3B2' },
+      { group: 'IIIA grupa — Bors', num: '10', from: 'Mg3B2', to: 'B2H6', reagent: '+ HCl', equation: 'Mg3B2 + 6HCl → B2H6↑ + 3MgCl2' },
+      { group: 'IIIA grupa — Bors', num: '11', from: 'B2H6', to: 'B2O3', reagent: '+ O2, t', equation: 'B2H6 + 3O2 →(t) B2O3 + 3H2O' },
+      { group: 'IIIA grupa — Bors', num: '12', from: 'B2O3', to: 'H3BO3', reagent: '+ H2O', equation: 'B2O3 + 3H2O → 2H3BO3' },
+      { group: 'IIIA grupa — Bors', num: '13', from: 'Na2B4O7', to: 'Na2B4O7·10H2O', reagent: '+ 10H2O', equation: 'Na2B4O7 + 10H2O → Na2B4O7·10H2O' },
+
+      // IIIA grupa — Ga, In, Tl (1.–16.) — 16.–17. lpp.
+      { group: 'IIIA grupa — Ga, In, Tl', num: '1', from: 'Ga', to: 'Na[Ga(OH)4]', reagent: '+ NaOH + H2O', equation: '2Ga + 2NaOH + 6H2O → 2Na[Ga(OH)4] + 3H2↑' },
+      { group: 'IIIA grupa — Ga, In, Tl', num: '2', from: 'Ga', to: 'Ga2(SO4)3', reagent: '+ H2SO4', equation: '2Ga + 3H2SO4 → Ga2(SO4)3 + 3H2↑' },
+      { group: 'IIIA grupa — Ga, In, Tl', num: '3', from: 'Ga2(SO4)3', to: 'Ga(OH)3', reagent: '+ NaOH', equation: 'Ga2(SO4)3 + 6NaOH → 2Ga(OH)3↓ + 3Na2SO4' },
+      { group: 'IIIA grupa — Ga, In, Tl', num: '4', from: 'Ga(OH)3', to: 'Ga2(SO4)3', reagent: '+ H2SO4', equation: '2Ga(OH)3 + 3H2SO4 → Ga2(SO4)3 + 6H2O' },
+      { group: 'IIIA grupa — Ga, In, Tl', num: '5', from: 'Ga(OH)3', to: 'Na[Ga(OH)4]', reagent: '+ NaOH', equation: 'Ga(OH)3 + NaOH → Na[Ga(OH)4]' },
+      { group: 'IIIA grupa — Ga, In, Tl', num: '6', from: 'Ga(OH)3', to: 'Ga2O3', reagent: 't', equation: '2Ga(OH)3 →(t) 3H2O + Ga2O3' },
+      { group: 'IIIA grupa — Ga, In, Tl', num: '7', from: 'In(OH)3', to: 'InCl3', reagent: '+ HCl', equation: 'In(OH)3 + 3HCl → 3H2O + InCl3' },
+      { group: 'IIIA grupa — Ga, In, Tl', num: '8', from: 'Tl2O', to: 'TlOH', reagent: '+ H2O', equation: '2H2O + Tl2O → 2TlOH' },
+      { group: 'IIIA grupa — Ga, In, Tl', num: '9', from: 'TlOH', to: 'In(OH)3', reagent: '+ InCl3', equation: '3TlOH + InCl3 → In(OH)3↓ + 3TlCl' },
+      { group: 'IIIA grupa — Ga, In, Tl', num: '10', from: 'In(OH)3', to: 'In2O3', reagent: 't', equation: '2In(OH)3 →(t) In2O3 + 3H2O' },
+      { group: 'IIIA grupa — Ga, In, Tl', num: '11', from: 'In2O3', to: 'Na[In(OH)4]', reagent: '+ NaOH + H2O', equation: 'In2O3 + 2NaOH + 3H2O → 2Na[In(OH)4]' },
+      { group: 'IIIA grupa — Ga, In, Tl', num: '12', from: 'In(OH)3', to: 'Na[In(OH)4]', reagent: '+ NaOH', equation: 'In(OH)3 + NaOH → Na[In(OH)4]' },
+      { group: 'IIIA grupa — Ga, In, Tl', num: '13', from: 'Na[In(OH)4]', to: 'In2(SO4)3', reagent: '+ H2SO4', equation: '2Na[In(OH)4] + 4H2SO4 → Na2SO4 + In2(SO4)3 + 8H2O' },
+      { group: 'IIIA grupa — Ga, In, Tl', num: '14', from: 'Na2SO4', to: 'BaSO4', reagent: '+ BaCl2', equation: 'Na2SO4 + BaCl2 → BaSO4↓ + 2NaCl' },
+      { group: 'IIIA grupa — Ga, In, Tl', num: '15', from: 'TlOH', to: 'Tl2SO4', reagent: '+ H2SO4', equation: '2TlOH + H2SO4 → Tl2SO4 + 2H2O' },
+      { group: 'IIIA grupa — Ga, In, Tl', num: '16', from: 'Tl2SO4', to: 'BaSO4', reagent: '+ BaCl2', equation: 'Tl2SO4 + BaCl2 → BaSO4↓ + 2TlCl' },
+
+      // IIIA grupa — Alumīnijs (1.–45.) — 17.–18. lpp.
+      { group: 'IIIA grupa — Alumīnijs', num: '1', from: 'Al', to: 'Na3[Al(OH)6]', reagent: '+ NaOH + H2O', equation: '2Al + 6NaOH + 6H2O → 2Na3[Al(OH)6] + 3H2↑' },
+      { group: 'IIIA grupa — Alumīnijs', num: '2', from: 'Al', to: 'Na[Al(OH)4]', reagent: '+ NaOH + H2O', equation: '2Al + 2NaOH + 6H2O → 2Na[Al(OH)4] + 3H2↑' },
+      { group: 'IIIA grupa — Alumīnijs', num: '3', from: 'Al', to: 'Al(OH)3', reagent: '+ H2O, Hg', equation: '2Al + 6H2O →(Hg) 2Al(OH)3↓ + 3H2↑' },
+      { group: 'IIIA grupa — Alumīnijs', num: '4', from: 'Al', to: 'AlCl3', reagent: '+ Cl2, t', equation: '2Al + 3Cl2 →(t) 2AlCl3' },
+      { group: 'IIIA grupa — Alumīnijs', num: '5', from: 'Na3[Al(OH)6]', to: 'AlCl3', reagent: '+ HCl', equation: 'Na3[Al(OH)6] + 6HCl → AlCl3 + 3NaCl + 6H2O' },
+      { group: 'IIIA grupa — Alumīnijs', num: '6', from: 'Na3[Al(OH)6]', to: 'Al2(SO4)3', reagent: '+ H2SO4', equation: '2Na3[Al(OH)6] + 6H2SO4 → Al2(SO4)3 + 3Na2SO4 + 12H2O' },
+      { group: 'IIIA grupa — Alumīnijs', num: '7', from: 'Na[Al(OH)4]', to: 'Al2(SO4)3', reagent: '+ H2SO4', equation: '2Na[Al(OH)4] + 4H2SO4 → Al2(SO4)3 + Na2SO4 + 8H2O' },
+      { group: 'IIIA grupa — Alumīnijs', num: '8', from: 'Na[Al(OH)4]', to: 'AlCl3', reagent: '+ HCl', equation: 'Na[Al(OH)4] + 4HCl → AlCl3 + NaCl + 4H2O' },
+      { group: 'IIIA grupa — Alumīnijs', num: '9', from: 'AlCl3', to: 'Al2(SO4)3', reagent: '+ H2SO4(konc.), t', equation: '2AlCl3 + 3H2SO4(konc.) →(t) Al2(SO4)3 + 6HCl↑' },
+      { group: 'IIIA grupa — Alumīnijs', num: '10', from: 'Al2(SO4)3', to: 'Na3[AlF6]', reagent: '+ NaF', equation: 'Al2(SO4)3 + 12NaF → 2Na3[AlF6] + 3Na2SO4' },
+      { group: 'IIIA grupa — Alumīnijs', num: '11', from: 'Na3[AlF6]', to: 'Al', reagent: 'līdzstrāva (Na3[AlF6] kaus.)', equation: '2Al2O3 →(līdzstrāva, Na3[AlF6]) 4Al + 3O2↑' },
+      { group: 'IIIA grupa — Alumīnijs', num: '12', from: 'Al', to: 'AlBr3', reagent: '+ Br2, t', equation: '2Al + 3Br2 →(t) 2AlBr3' },
+      { group: 'IIIA grupa — Alumīnijs', num: '13', from: 'AlBr3', to: 'AlCl3', reagent: '+ Cl2, t', equation: '2AlBr3 + 3Cl2 →(t) 2AlCl3 + 3Br2' },
+      { group: 'IIIA grupa — Alumīnijs', num: '14', from: 'AlCl3', to: 'Al(OH)3', reagent: '+ NaOH', equation: 'AlCl3 + 3NaOH → Al(OH)3↓ + 3NaCl' },
+      { group: 'IIIA grupa — Alumīnijs', num: '15', from: 'AlBr3', to: 'Al(OH)3', reagent: '+ NaOH', equation: 'AlBr3 + 3NaOH → Al(OH)3↓ + 3NaBr' },
+      { group: 'IIIA grupa — Alumīnijs', num: '16', from: 'Al2S3', to: 'Al(OH)3', reagent: '+ H2O', equation: 'Al2S3 + 6H2O → 2Al(OH)3↓ + 3H2S↑' },
+      { group: 'IIIA grupa — Alumīnijs', num: '17', from: 'AlCl3', to: 'Al(OH)3', reagent: '+ Ca(OH)2', equation: '2AlCl3 + 3Ca(OH)2 → 2Al(OH)3↓ + 3CaCl2' },
+      { group: 'IIIA grupa — Alumīnijs', num: '18', from: 'Al2S3', to: 'AlCl3', reagent: '+ HCl', equation: 'Al2S3 + 6HCl → 2AlCl3 + 3H2S↑' },
+      { group: 'IIIA grupa — Alumīnijs', num: '19', from: 'Al', to: 'Al2S3', reagent: '+ S, t', equation: '2Al + 3S →(t) Al2S3' },
+      { group: 'IIIA grupa — Alumīnijs', num: '20', from: 'Na3[Al(OH)6]', to: 'Al(OH)3', reagent: '+ HCl', equation: 'Na3[Al(OH)6] + 3HCl → Al(OH)3↓ + 3NaCl + 3H2O' },
+      { group: 'IIIA grupa — Alumīnijs', num: '21', from: 'Al(OH)3', to: 'Na[Al(OH)4]', reagent: '+ NaOH', equation: 'Al(OH)3 + NaOH → Na[Al(OH)4]' },
+      { group: 'IIIA grupa — Alumīnijs', num: '22', from: 'Al2O3', to: 'Na[Al(OH)4]', reagent: '+ NaOH + H2O', equation: 'Al2O3 + 3H2O + 2NaOH → 2Na[Al(OH)4]' },
+      { group: 'IIIA grupa — Alumīnijs', num: '23', from: 'Al(OH)3', to: 'Al2O3', reagent: 't', equation: '2Al(OH)3 →(t) Al2O3 + 3H2O' },
+      { group: 'IIIA grupa — Alumīnijs', num: '24', from: 'Al2O3', to: 'KAl(SO4)2', reagent: '+ H2SO4 + K2SO4, t', equation: 'Al2O3 + 3H2SO4 + K2SO4 →(t) 2KAl(SO4)2 + 3H2O' },
+      { group: 'IIIA grupa — Alumīnijs', num: '25', from: 'KAl(SO4)2', to: 'KAl(SO4)2·12H2O', reagent: '+ 12H2O', equation: 'KAl(SO4)2 + 12H2O → KAl(SO4)2·12H2O' },
+      { group: 'IIIA grupa — Alumīnijs', num: '26', from: 'Al2O3', to: 'NaAlO2', reagent: '+ NaOH, t', equation: 'Al2O3 + 2NaOH →(t) 2NaAlO2 + H2O' },
+      { group: 'IIIA grupa — Alumīnijs', num: '27', from: 'NaAlO2', to: 'AlCl3', reagent: '+ HCl', equation: 'NaAlO2 + 4HCl → AlCl3 + NaCl + 2H2O' },
+      { group: 'IIIA grupa — Alumīnijs', num: '28', from: 'AlCl3', to: 'Al', reagent: '+ K, t', equation: 'AlCl3 + 3K →(t) Al + 3KCl' },
+      { group: 'IIIA grupa — Alumīnijs', num: '29', from: 'NaAlO2', to: 'Al(NO3)3', reagent: '+ HNO3', equation: 'NaAlO2 + 4HNO3 → Al(NO3)3 + NaNO3 + 2H2O' },
+      { group: 'IIIA grupa — Alumīnijs', num: '30', from: 'Al', to: 'Al(NO3)3', reagent: '+ HNO3', equation: 'Al + 4HNO3 → Al(NO3)3 + NO↑ + 2H2O' },
+      { group: 'IIIA grupa — Alumīnijs', num: '31', from: 'Al', to: 'Al4C3', reagent: '+ C, t', equation: '4Al + 3C →(t) Al4C3' },
+      { group: 'IIIA grupa — Alumīnijs', num: '32', from: 'Al4C3', to: 'Al(OH)3', reagent: '+ H2O', equation: 'Al4C3 + 12H2O → 4Al(OH)3↓ + 3CH4↑' },
+      { group: 'IIIA grupa — Alumīnijs', num: '33', from: 'AlP', to: 'Al(OH)3', reagent: '+ H2O', equation: 'AlP + 3H2O → Al(OH)3↓ + PH3↑' },
+      { group: 'IIIA grupa — Alumīnijs', num: '34', from: 'Al(OH)3', to: 'Al2(SO4)3', reagent: '+ H2SO4', equation: '2Al(OH)3 + 3H2SO4 → Al2(SO4)3 + 6H2O' },
+      { group: 'IIIA grupa — Alumīnijs', num: '35', from: 'Al2(SO4)3', to: 'Al(OH)3', reagent: '+ NaOH', equation: 'Al2(SO4)3 + 6NaOH → 2Al(OH)3↓ + 3Na2SO4' },
+      { group: 'IIIA grupa — Alumīnijs', num: '36', from: 'Al', to: 'Al2O3', reagent: '+ Fe2O3, t', equation: '2Al + Fe2O3 →(t) Al2O3 + 2Fe' },
+      { group: 'IIIA grupa — Alumīnijs', num: '37', from: 'Al2O3', to: 'AlCl3', reagent: '+ C + Cl2, t', equation: 'Al2O3 + 3C + 3Cl2 →(t) 2AlCl3 + 3CO↑' },
+      { group: 'IIIA grupa — Alumīnijs', num: '38', from: 'AlCl3', to: 'Al(OH)3', reagent: '+ Ca(OH)2', equation: '2AlCl3 + 3Ca(OH)2 → 2Al(OH)3↓ + 3CaCl2' },
+      { group: 'IIIA grupa — Alumīnijs', num: '39', from: 'Al', to: 'Al2O3', reagent: '+ O2, t', equation: '3O2 + 4Al →(t) 2Al2O3' },
+      { group: 'IIIA grupa — Alumīnijs', num: '40', from: 'Al(NO3)3', to: 'Al2O3 + O2', reagent: 't', equation: '4Al(NO3)3 →(t) 3O2↑ + 2Al2O3 + 12NO2↑' },
+      { group: 'IIIA grupa — Alumīnijs', num: '41', from: 'Al2O3', to: 'Al', reagent: 'līdzstrāva, Na3[AlF6], t', equation: '2Al2O3 →(līdzstrāva, Na3[AlF6], t) 3O2↑ + 4Al' },
+      { group: 'IIIA grupa — Alumīnijs', num: '42', from: 'Al2O3', to: 'AlF3', reagent: '+ HF, t', equation: 'Al2O3 + 6HF →(t) 2AlF3 + 3H2O' },
+      { group: 'IIIA grupa — Alumīnijs', num: '43', from: 'AlF3', to: 'Al(OH)3', reagent: '+ NaOH', equation: 'AlF3 + 3NaOH → Al(OH)3↓ + 3NaF' },
+      { group: 'IIIA grupa — Alumīnijs', num: '44', from: 'AlF3', to: 'Al2(SO4)3', reagent: '+ H2SO4(konc.), t', equation: '2AlF3 + 3H2SO4(konc.) →(t) Al2(SO4)3 + 6HF↑' },
+      { group: 'IIIA grupa — Alumīnijs', num: '45', from: 'Al2(SO4)3', to: 'Al(OH)3', reagent: '+ Ca(HCO3)2', equation: 'Al2(SO4)3 + 3Ca(HCO3)2 → 2Al(OH)3↓ + 3CaSO4↓ + 6CO2↑' },
+
+      // IVA grupa — Ogleklis un silīcijs (1.–55.) — 18.–19. lpp.
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '1', from: 'C', to: 'CO2', reagent: '+ H2SO4(konc.), t', equation: 'C + 2H2SO4(konc.) →(t) CO2↑ + 2SO2↑ + 2H2O' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '2', from: 'C', to: 'CS2', reagent: '+ 2S, t', equation: 'C + 2S →(t) CS2' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '3', from: 'CS2', to: 'CO2 + SO2', reagent: '+ 3O2, t', equation: 'CS2 + 3O2 →(t) CO2↑ + 2SO2↑' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '4', from: 'C', to: 'CF4', reagent: '+ 2F2', equation: 'C + 2F2 → CF4' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '5', from: 'C', to: 'C2N2', reagent: '+ N2, t', equation: '2C + N2 →(t) C2N2' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '6', from: 'C2N2', to: 'HCN', reagent: '+ H2, t', equation: 'C2N2 + H2 →(t) 2HCN' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '7', from: 'HCN', to: 'ciānkālijs', reagent: '+ KOH', equation: 'HCN + KOH → KCN + H2O' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '8', from: 'ciānkālijs', to: 'potaša', reagent: '+ H2O + CO2', equation: '2KCN + H2O + CO2 → K2CO3 + 2HCN' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '9', from: 'C', to: 'ūdensgāze', reagent: '+ H2O, t', equation: 'C + H2O ⇄(t) CO↑ + H2↑' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '10', from: 'kvēpi', to: 'CaC2', reagent: '+ CaO, t', equation: '3C + CaO ⇄(t) CaC2 + CO↑' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '11', from: 'CaC2', to: 'C2H2', reagent: '+ H2O', equation: 'CaC2 + 2H2O → C2H2↑ + Ca(OH)2' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '12', from: 'purva gāze', to: 'C2H2', reagent: 't', equation: '2CH4 →(t) C2H2 + 3H2' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '13', from: 'purva gāze', to: 'CO2', reagent: '+ 2O2, t', equation: 'CH4 + 2O2 →(t) CO2↑ + 2H2O' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '14', from: 'C', to: 'CO2', reagent: '+ O2, t', equation: 'C + O2 →(t) CO2' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '15', from: 'C', to: 'purva gāze', reagent: '+ 2H2, t, kat.', equation: 'C + 2H2 →(t, kat.) CH4' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '16', from: 'C', to: 'Al4C3', reagent: '+ Al, t', equation: '3C + 4Al →(t) Al4C3' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '17', from: 'Al4C3', to: 'purva gāze', reagent: '+ H2O', equation: 'Al4C3 + 12H2O → 3CH4↑ + 4Al(OH)3↓' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '18', from: 'C', to: 'CO', reagent: '+ O2 (nepiet.), t', equation: '2C + O2 →(t) 2CO' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '19', from: 'CO', to: 'CO2', reagent: '+ O2, t', equation: '2CO + O2 ⇄(t) 2CO2' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '20', from: 'CO', to: 'fosgēns', reagent: '+ Cl2, hν', equation: 'CO + Cl2 →(hν) COCl2' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '21', from: 'CO', to: 'Fe', reagent: '+ Fe2O3, t', equation: '3CO + Fe2O3 →(t) 2Fe + 3CO2↑' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '22', from: 'skudrskābe', to: 'CO', reagent: '+ H2SO4, t', equation: 'HCOOH + H2SO4 →(t) CO↑ + H2SO4·H2O' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '23', from: 'skudrskābe', to: 'H2O', reagent: '+ NaOH', equation: 'HCOOH + NaOH → H2O + HCOONa' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '24', from: 'NaHCO3', to: 'CO2', reagent: '+ H2SO4', equation: '2NaHCO3 + H2SO4 → 2H2O + 2CO2↑ + Na2SO4' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '25', from: 'NaHCO3', to: 'kalcinētā soda', reagent: 't', equation: '2NaHCO3 →(t) Na2CO3 + CO2↑ + H2O' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '26', from: 'kalcinētā soda', to: 'veļas soda', reagent: '+ 10H2O', equation: 'Na2CO3 + 10H2O → Na2CO3·10H2O' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '27', from: 'kalcinētā soda', to: 'MgCO3', reagent: '+ MgCl2', equation: 'Na2CO3 + MgCl2 → MgCO3↓ + 2NaCl' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '28', from: 'veļas soda', to: 'ogļskābā gāze', reagent: '+ HCl', equation: 'Na2CO3·10H2O + 2HCl → CO2↑ + 2NaCl + 11H2O' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '29', from: 'ogļskābā gāze', to: 'Al2O3·2SiO2·2H2O', reagent: '+ H2O + K2O·Al2O3·6SiO2', equation: 'CO2 + 2H2O + K2O·Al2O3·6SiO2 → Al2O3·2SiO2·2H2O + K2CO3 + 4SiO2' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '30', from: 'CO2', to: 'CO', reagent: '+ C, t', equation: 'CO2 + C ⇄(t) 2CO↑' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '31', from: 'tvana gāze', to: 'metanols', reagent: '+ 2H2, t, p, kat.', equation: 'CO + 2H2 →(t, p, kat.) CH3OH' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '32', from: 'tvana gāze', to: '[Ni(CO)4]', reagent: '+ Ni, t', equation: '4CO + Ni →(t) [Ni(CO)4]' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '33', from: 'H2O', to: 'H2CO3', reagent: '+ CO2', equation: 'H2O + CO2 ⇄ H2CO3' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '34', from: 'H2CO3', to: 'CO2', reagent: 't', equation: 'H2CO3 ⇄(t) CO2↑ + H2O' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '35', from: 'krīts', to: 'CO2', reagent: 't', equation: 'CaCO3 →(t) CO2↑ + CaO' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '36', from: 'malahīts', to: 'CO2', reagent: 't', equation: '(CuOH)2CO3 →(t) CO2↑ + H2O + 2CuO' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '37', from: 'CO2', to: 'vīnogu cukurs', reagent: '+ H2O, hν (hlorofils)', equation: '6CO2 + 6H2O →(hν, hlorofils) C6H12O6 + 6O2↑' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '38', from: 'viterīts', to: 'CO2', reagent: '+ HCl', equation: 'BaCO3 + 2HCl → CO2↑ + H2O + BaCl2' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '39', from: 'siderīts', to: 'CO2', reagent: '+ HCl', equation: 'FeCO3 + 2HCl → CO2↑ + H2O + FeCl2' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '40', from: 'CaCO3·MgCO3', to: 'CO2', reagent: 't', equation: 'CaCO3·MgCO3 →(t) 2CO2↑ + CaO + MgO' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '41', from: 'MgCO3', to: 'CO2', reagent: 't', equation: 'MgCO3 ⇄(t) CO2↑ + MgO' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '42', from: 'CaCO3·MgCO3', to: 'CO2', reagent: '+ HCl', equation: 'CaCO3·MgCO3 + 4HCl → 2H2O + CaCl2 + MgCl2 + 2CO2↑' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '43', from: 'SiO2', to: 'K2SiO3', reagent: '+ 2KOH, t', equation: 'SiO2 + 2KOH →(t) H2O + K2SiO3' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '44', from: 'H2SiO3', to: 'baltie kvēpi', reagent: 't', equation: 'H2SiO3 →(t) SiO2 + H2O' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '45', from: 'Na2SiO3', to: 'H2SiO3', reagent: '+ HCl', equation: 'Na2SiO3 + 2HCl → H2SiO3↓ + 2NaCl' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '46', from: 'Si', to: 'Na2SiO3', reagent: '+ NaOH + H2O', equation: 'Si + 2NaOH + H2O → Na2SiO3 + 2H2↑' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '47', from: 'Si', to: 'karborunds', reagent: '+ C, t', equation: 'Si + C →(t) SiC' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '48', from: 'Si', to: 'Mg2Si', reagent: '+ 2Mg, t', equation: 'Si + 2Mg →(t) Mg2Si' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '49', from: 'Mg2Si', to: 'SiH4', reagent: '+ HCl', equation: 'Mg2Si + 4HCl → SiH4↑ + 2MgCl2' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '50', from: 'SiH4', to: 'SiO2', reagent: '+ O2, t', equation: 'SiH4 + 2O2 →(t) SiO2 + 2H2O' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '51', from: 'SiO2', to: 'Si', reagent: '+ 2Mg, t', equation: 'SiO2 + 2Mg →(t) Si + 2MgO' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '52', from: 'SiO2', to: 'stikls', reagent: '+ Na2CO3 + CaCO3, t', equation: '6SiO2 + Na2CO3 + CaCO3 →(t) Na2O·CaO·6SiO2 + 2CO2↑' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '53', from: 'stikls', to: 'H2[SiF6]', reagent: '+ HF', equation: 'Na2O·CaO·6SiO2 + 28HF → 6SiF4 + 2NaF + CaF2 + 14H2O' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '54', from: 'SiO2', to: 'SiF4', reagent: '+ 4HF', equation: 'SiO2 + 4HF → SiF4 + 2H2O' },
+      { group: 'IVA grupa — Ogleklis un silīcijs', num: '55', from: 'SiF4', to: 'H2[SiF6]', reagent: '+ 2HF', equation: 'SiF4 + 2HF → H2[SiF6]' },
+
+      // IVA grupa — Ge, Sn, Pb (1.–22.) — 19.–20. lpp.
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '1', from: 'Sn', to: 'SnCl4', reagent: '+ 2Cl2, t', equation: 'Sn + 2Cl2 →(t) SnCl4' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '2', from: 'SnCl4', to: 'H2SnO3', reagent: '+ NH4OH', equation: 'SnCl4 + 4NH4OH → H2SnO3↓ + 4NH4Cl + H2O' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '3', from: 'Sn', to: 'H2SnO3', reagent: '+ HNO3(konc.), t', equation: 'Sn + 4HNO3(konc.) →(t) H2SnO3↓ + 4NO2↑ + H2O' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '4', from: 'Sn', to: 'K2[Sn(OH)4]', reagent: '+ KOH + H2O', equation: 'Sn + 2KOH + 2H2O → K2[Sn(OH)4] + H2↑' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '5', from: 'K2[Sn(OH)4]', to: 'Sn(OH)2', reagent: '+ HCl', equation: 'K2[Sn(OH)4] + 2HCl → Sn(OH)2↓ + 2KCl + 2H2O' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '6', from: 'Sn(OH)2', to: 'K2[Sn(OH)4]', reagent: '+ KOH', equation: 'Sn(OH)2 + 2KOH → K2[Sn(OH)4]' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '7', from: 'Sn(OH)2', to: 'H2O + SnO', reagent: 't', equation: 'Sn(OH)2 →(t) H2O + SnO' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '8', from: 'GeCl4', to: 'GeO2', reagent: '+ H2O, t', equation: '2H2O + GeCl4 →(t) GeO2 + 4HCl↑' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '9', from: 'GeO2', to: 'Na2GeO3', reagent: '+ 2NaOH, t', equation: 'GeO2 + 2NaOH →(t) Na2GeO3 + H2O' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '10', from: 'Ge', to: 'Na2GeO3', reagent: '+ NaOH + H2O2', equation: 'Ge + 2NaOH + 2H2O2 → Na2GeO3 + 3H2O' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '11', from: 'Ge', to: 'GeO2', reagent: '+ O2, t', equation: 'Ge + O2 →(t) GeO2' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '12', from: 'Ge', to: 'GeCl4', reagent: '+ 2Cl2, t', equation: 'Ge + 2Cl2 →(t) GeCl4' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '13', from: 'GeO2', to: 'GeCl4', reagent: '+ 4HCl', equation: 'GeO2 + 4HCl → GeCl4 + 2H2O' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '14', from: 'H2O', to: 'O2 + H2', reagent: 'līdzstrāva', equation: '2H2O →(līdzstrāva) O2↑ + 2H2↑' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '15', from: 'Pb', to: 'PbO', reagent: '+ O2, t', equation: 'O2 + 2Pb →(t) 2PbO' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '16', from: 'svina spīde', to: 'PbO', reagent: '+ 3O2, t', equation: '2PbS + 3O2 →(t) 2PbO + 2SO2↑' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '17', from: 'PbO', to: 'svina cukurs', reagent: '+ CH3COOH', equation: 'PbO + 2CH3COOH → (CH3COO)2Pb + H2O' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '18', from: 'Pb', to: 'svina cukurs', reagent: '+ CH3COOH', equation: 'Pb + 2CH3COOH → (CH3COO)2Pb + H2↑' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '19', from: 'PbO', to: 'K4[Pb(OH)6]', reagent: '+ KOH + H2O, t', equation: 'PbO + 4KOH + H2O →(t) K4[Pb(OH)6]' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '20', from: 'PbO', to: 'K2PbO2', reagent: '+ 2KOH, t', equation: 'PbO + 2KOH →(t) K2PbO2 + H2O' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '21', from: 'K2PbO2', to: 'PbSO4', reagent: '+ H2SO4', equation: 'K2PbO2 + 2H2SO4 → PbSO4↓ + K2SO4 + 2H2O' },
+      { group: 'IVA grupa — Ge, Sn, Pb', num: '22', from: 'PbSO4', to: 'Pb(HSO4)2', reagent: '+ H2SO4', equation: 'PbSO4 + H2SO4 → Pb(HSO4)2' },
+
+      // VA grupa — Slāpeklis (1.–50.) — 20.–22. lpp.
+      { group: 'VA grupa — Slāpeklis', num: '1', from: '(NH4)2Cr2O7', to: 'N2', reagent: 't', equation: '(NH4)2Cr2O7 →(t) N2↑ + Cr2O3 + 4H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '2', from: 'N2', to: 'Li3N', reagent: '+ 6Li', equation: 'N2 + 6Li → 2Li3N' },
+      { group: 'VA grupa — Slāpeklis', num: '3', from: 'Li3N', to: 'NH3', reagent: '+ H2O', equation: 'Li3N + 3H2O → NH3↑ + 3LiOH' },
+      { group: 'VA grupa — Slāpeklis', num: '4', from: 'NH3', to: 'N2', reagent: '+ O2, t', equation: '4NH3 + 3O2 →(t) 2N2↑ + 6H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '5', from: 'N2', to: 'NH3', reagent: '+ 3H2, t, p, kat.', equation: 'N2 + 3H2 ⇄(t, p, kat.) 2NH3↑ + Q' },
+      { group: 'VA grupa — Slāpeklis', num: '6', from: 'NH3', to: 'NO', reagent: '+ 5O2, t, kat.', equation: '4NH3 + 5O2 →(t, kat.) 4NO↑ + 6H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '7', from: 'N2', to: 'NO', reagent: '+ O2, t', equation: 'N2 + O2 ⇄(t) 2NO' },
+      { group: 'VA grupa — Slāpeklis', num: '8', from: 'NO', to: 'NO2', reagent: '+ O2', equation: '2NO + O2 → 2NO2' },
+      { group: 'VA grupa — Slāpeklis', num: '9', from: 'NO2', to: 'KNO3 + KNO2', reagent: '+ KOH', equation: '2NO2 + 2KOH → KNO3 + KNO2 + H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '10', from: 'KNO3', to: 'KNO2', reagent: 't', equation: '2KNO3 →(t) 2KNO2 + O2↑' },
+      { group: 'VA grupa — Slāpeklis', num: '11', from: 'KNO2', to: 'NH4NO2', reagent: '+ NH4Cl, t', equation: '2KNO2 + NH4Cl →(t) NH4NO2 + KCl' },
+      { group: 'VA grupa — Slāpeklis', num: '12', from: 'NH4NO2', to: 'N2', reagent: 't', equation: 'NH4NO2 →(t) N2↑ + 2H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '13', from: 'N2O', to: 'N2', reagent: 't', equation: '2N2O →(t) 2N2 + O2' },
+      { group: 'VA grupa — Slāpeklis', num: '14', from: 'NH4NO3', to: 'N2O', reagent: 't', equation: 'NH4NO3 →(t) N2O↑ + 2H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '15', from: 'NH4NO3', to: 'NH3', reagent: '+ NaOH, t', equation: 'NH4NO3 + NaOH →(t) NH3↑ + NaNO3 + H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '16', from: 'NH3', to: 'N2', reagent: '+ CuO, t', equation: '2NH3 + 3CuO →(t) N2↑ + 3Cu + 3H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '17', from: 'NO', to: 'N2', reagent: '+ P4, t', equation: '10NO + P4 →(t) 5N2↑ + P4O10' },
+      { group: 'VA grupa — Slāpeklis', num: '18', from: 'HNO3', to: 'NO', reagent: '+ Cu (atšķ.), t', equation: '8HNO3(atšķ.) + 3Cu →(t) 2NO↑ + 3Cu(NO3)2 + 4H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '19', from: 'HNO3', to: 'NH4NO3', reagent: '+ NH3', equation: 'HNO3 + NH3 → NH4NO3' },
+      { group: 'VA grupa — Slāpeklis', num: '20', from: 'HNO2', to: 'HNO3', reagent: '+ KMnO4 + H2SO4', equation: '5HNO2 + 2KMnO4 + 3H2SO4 → 5HNO3 + 2MnSO4 + 3H2O + K2SO4' },
+      { group: 'VA grupa — Slāpeklis', num: '21', from: 'KNO2', to: 'HNO2', reagent: '+ H2SO4 / H+', equation: 'HNO2 + KOH → KNO2 + H2O (atgriezeniska / ar skābi)' },
+      { group: 'VA grupa — Slāpeklis', num: '22', from: 'HNO2', to: 'NO', reagent: '+ KI + H2SO4', equation: '2HNO2 + 2KI + H2SO4 → 2NO↑ + K2SO4 + 2H2O + I2↓' },
+      { group: 'VA grupa — Slāpeklis', num: '23', from: 'KNO3', to: 'N2', reagent: '+ C + S, t', equation: '2KNO3 + 3C + S →(t) N2↑ + K2S + 3CO2↑' },
+      { group: 'VA grupa — Slāpeklis', num: '24', from: 'N2', to: 'C2N2', reagent: '+ 2C, el.loka izlāde', equation: 'N2 + 2C →(el.) C2N2' },
+      { group: 'VA grupa — Slāpeklis', num: '25', from: 'NO2', to: 'HNO3', reagent: '+ O2 + H2O', equation: '4NO2 + O2 + 2H2O ⇄ 4HNO3' },
+      { group: 'VA grupa — Slāpeklis', num: '26', from: 'HNO3', to: 'N2O5', reagent: '+ P2O5', equation: '2HNO3 + P2O5 → N2O5 + 2HPO3' },
+      { group: 'VA grupa — Slāpeklis', num: '27', from: 'N2O5', to: 'HNO3', reagent: '+ H2O', equation: 'N2O5 + H2O → 2HNO3' },
+      { group: 'VA grupa — Slāpeklis', num: '28', from: 'HNO3', to: 'Ca(NO3)2', reagent: '+ CaO', equation: '2HNO3 + CaO → Ca(NO3)2 + H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '29', from: 'Ca(NO3)2', to: 'O2', reagent: 't', equation: '2Ca(NO3)2 →(t) O2↑ + 4NO2↑ + 2CaO' },
+      { group: 'VA grupa — Slāpeklis', num: '30', from: 'HNO3', to: 'O2', reagent: 't, hv', equation: '4HNO3 →(t, hv) O2↑ + 4NO2↑ + 2H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '31', from: 'Cu(NO3)2', to: 'O2', reagent: 't', equation: '2Cu(NO3)2 →(t) O2↑ + 4NO2↑ + 2CuO' },
+      { group: 'VA grupa — Slāpeklis', num: '32', from: 'Al(NO3)3', to: 'O2', reagent: 't', equation: '4Al(NO3)3 →(t) 3O2↑ + 2Al2O3 + 12NO2↑' },
+      { group: 'VA grupa — Slāpeklis', num: '33', from: 'AgNO3', to: 'O2', reagent: 't', equation: '2AgNO3 →(t) O2↑ + 2NO2↑ + 2Ag' },
+      { group: 'VA grupa — Slāpeklis', num: '34', from: 'LiNO3', to: 'O2', reagent: 't', equation: '4LiNO3 →(t) O2↑ + 2Li2O + 4NO2↑' },
+      { group: 'VA grupa — Slāpeklis', num: '35', from: 'HNO3', to: 'LiNO3', reagent: '+ LiOH', equation: 'HNO3 + LiOH → LiNO3 + H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '36', from: 'HNO3(konc.)', to: 'H2SO4 + NO2', reagent: '+ S, t', equation: '6HNO3(konc.) + S →(t) H2SO4 + 6NO2↑ + 2H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '37', from: 'HNO3(konc.)', to: 'CO2 + NO', reagent: '+ 3C, t', equation: '4HNO3(konc.) + 3C →(t) 3CO2↑ + 4NO↑ + 2H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '38', from: 'HONO2', to: 'CH3NO2', reagent: '+ CH4, t, k. H2SO4', equation: 'HONO2 + CH4 →(t, k. H2SO4) CH3NO2 + H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '39', from: 'HONO2', to: 'C6H5NO2', reagent: '+ C6H6, t, k. H2SO4', equation: 'HONO2 + C6H6 →(t, k. H2SO4) C6H5NO2 + H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '40', from: 'HONO2', to: '[C6H7O2(ONO2)3]n', reagent: '+ (C6H10O5)n, t, k. H2SO4', equation: '3nHONO2 + (C6H10O5)n →(t, k. H2SO4) 3nH2O + [C6H7O2(ONO2)3]n' },
+      { group: 'VA grupa — Slāpeklis', num: '41', from: '3HNO2', to: 'C6H2OH(NO2)3', reagent: '+ C6H5OH, t, k. H2SO4', equation: '3HNO2 + C6H5OH →(t, k. H2SO4) C6H2OH(NO2)3 + 3H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '42', from: '3HNO2', to: 'C6H2NH2(NO2)3', reagent: '+ C6H5NH2, t, k. H2SO4', equation: '3HNO2 + C6H5NH2 →(t, k. H2SO4) C6H2NH2(NO2)3 + 3H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '43', from: 'HNO3(konc.)', to: 'H3BO3 + NO2', reagent: '+ B, t', equation: '3HNO3(konc.) + B →(t) H3BO3 + 3NO2↑' },
+      { group: 'VA grupa — Slāpeklis', num: '44', from: 'HNO3', to: 'H3PO4 + NO', reagent: '+ 3P + 2H2O, t', equation: '5HNO3 + 3P + 2H2O →(t) 3H3PO4 + 5NO↑' },
+      { group: 'VA grupa — Slāpeklis', num: '45', from: 'NO2', to: 'HNO3 + HNO2', reagent: '+ H2O', equation: 'H2O + 2NO2 ⇄ HNO3 + HNO2' },
+      { group: 'VA grupa — Slāpeklis', num: '46', from: 'HNO3(atšķ.)', to: 'NH4NO3 + Mg(NO3)2', reagent: '+ 4Mg', equation: '10HNO3(atšķ.) + 4Mg → NH4NO3 + 4Mg(NO3)2 + 3H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '47', from: 'HNO3(atšķ.)', to: 'NO + AgNO3', reagent: '+ 3Ag', equation: '4HNO3(atšķ.) + 3Ag → NO↑ + 3AgNO3 + 2H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '48', from: 'HNO3(konc.)', to: 'NO2 + Cu(NO3)2', reagent: '+ Cu', equation: '4HNO3(konc.) + Cu → 2NO2↑ + Cu(NO3)2 + 2H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '49', from: 'HNO3', to: 'N2O + Zn(NO3)2', reagent: '+ 4Zn', equation: '10HNO3 + 4Zn → N2O↑ + 4Zn(NO3)2 + 5H2O' },
+      { group: 'VA grupa — Slāpeklis', num: '50', from: 'HNO3', to: 'NO + AuCl3', reagent: '+ 3HCl + Au', equation: 'HNO3 + 3HCl + Au → NO↑ + AuCl3 + 2H2O' },
+
+      // VA grupa — Amonjaks (1.–12.) — 22. lpp.
+      { group: 'VA grupa — Amonjaks', num: '1', from: 'NH3', to: 'amonjakūdens', reagent: '+ H2O', equation: 'NH3 + H2O ⇄ NH3·H2O' },
+      { group: 'VA grupa — Amonjaks', num: '2', from: 'NH4OH', to: 'amonija salpetris', reagent: '+ HNO3', equation: 'NH4OH + HNO3 → NH4NO3 + H2O' },
+      { group: 'VA grupa — Amonjaks', num: '3', from: 'NH4NO3', to: 'NH3', reagent: '+ KOH, t', equation: 'NH4NO3 + KOH →(t) KNO3 + NH3↑ + H2O' },
+      { group: 'VA grupa — Amonjaks', num: '4', from: 'NH3', to: 'NaNH2', reagent: '+ 2Na, t', equation: '2NH3 + 2Na →(t) 2NaNH2 + H2↑' },
+      { group: 'VA grupa — Amonjaks', num: '5', from: 'NH3', to: 'amofoss', reagent: '+ H3PO4', equation: 'NH3 + H3PO4 → NH4H2PO4' },
+      { group: 'VA grupa — Amonjaks', num: '6', from: 'NH4HCO3', to: 'NH3', reagent: 't', equation: 'NH4HCO3 →(t) NH3↑ + H2O + CO2↑' },
+      { group: 'VA grupa — Amonjaks', num: '7', from: 'NH4HCO3', to: 'CO2', reagent: '+ HCl', equation: 'NH4HCO3 + HCl → CO2↑ + H2O + NH4Cl' },
+      { group: 'VA grupa — Amonjaks', num: '8', from: 'NH3', to: 'urīnviela', reagent: '+ CO2, t, p', equation: 'CO2 + 2NH3 →(t, p) CO(NH2)2 + H2O' },
+      { group: 'VA grupa — Amonjaks', num: '9', from: 'NH3', to: '[Cu(NH3)4]SO4', reagent: '+ CuSO4', equation: '4NH3 + CuSO4 → [Cu(NH3)4]SO4' },
+      { group: 'VA grupa — Amonjaks', num: '10', from: 'NH3', to: 'salmiaks', reagent: '+ HCl', equation: 'NH3 + HCl → NH4Cl' },
+      { group: 'VA grupa — Amonjaks', num: '11', from: 'salmiaks', to: 'NH3', reagent: '+ Ca(OH)2, t', equation: '2NH4Cl + Ca(OH)2 →(t) CaCl2 + 2H2O + 2NH3↑' },
+      { group: 'VA grupa — Amonjaks', num: '12', from: 'NH3', to: '[Cu(NH3)4](OH)2', reagent: '+ Cu(OH)2', equation: '4NH3 + Cu(OH)2 → [Cu(NH3)4](OH)2' },
+
+      // VA grupa — Fosfors (1.–26.) — 22.–23. lpp.
+      { group: 'VA grupa — Fosfors', num: '1', from: 'H3PO4', to: 'NaH2PO4', reagent: '+ NaOH', equation: 'H3PO4 + NaOH → NaH2PO4 + H2O' },
+      { group: 'VA grupa — Fosfors', num: '2', from: 'NaH2PO4', to: 'NaPO3', reagent: 't', equation: 'NaH2PO4 →(t) NaPO3 + H2O' },
+      { group: 'VA grupa — Fosfors', num: '3', from: 'H3PO4', to: 'Na2HPO4', reagent: '+ 2NaOH', equation: 'H3PO4 + 2NaOH → Na2HPO4 + 2H2O' },
+      { group: 'VA grupa — Fosfors', num: '4', from: 'Na2HPO4', to: 'Na4P2O7', reagent: 't', equation: '2Na2HPO4 →(t) Na4P2O7 + H2O' },
+      { group: 'VA grupa — Fosfors', num: '5', from: 'H3PO4', to: '(NH4)3PO4', reagent: '+ 3NH3', equation: 'H3PO4 + 3NH3 → (NH4)3PO4' },
+      { group: 'VA grupa — Fosfors', num: '6', from: '(NH4)3PO4', to: 'NH3 + H3PO4', reagent: 't', equation: '(NH4)3PO4 →(t) 3NH3↑ + H3PO4' },
+      { group: 'VA grupa — Fosfors', num: '7', from: 'H3PO4', to: 'amofoss', reagent: '+ NH3', equation: 'H3PO4 + NH3 → NH4H2PO4' },
+      { group: 'VA grupa — Fosfors', num: '8', from: 'PCl5', to: 'H3PO4', reagent: '+ 4H2O', equation: 'PCl5 + 4H2O → H3PO4 + 5HCl' },
+      { group: 'VA grupa — Fosfors', num: '9', from: 'PCl3', to: 'PCl5', reagent: '+ Cl2', equation: 'PCl3 + Cl2 → PCl5' },
+      { group: 'VA grupa — Fosfors', num: '10', from: 'P', to: 'PCl3', reagent: '+ 3Cl2, t', equation: '2P + 3Cl2 ⇄(t) 2PCl3' },
+      { group: 'VA grupa — Fosfors', num: '11', from: 'P', to: 'Mg3P2', reagent: '+ 3Mg, t', equation: '2P + 3Mg →(t) Mg3P2' },
+      { group: 'VA grupa — Fosfors', num: '12', from: 'Mg3P2', to: 'PH3', reagent: '+ 6H2O', equation: 'Mg3P2 + 6H2O → 2PH3↑ + 3Mg(OH)2↓' },
+      { group: 'VA grupa — Fosfors', num: '13', from: 'Mg3P2', to: 'PH3', reagent: '+ 6HCl', equation: 'Mg3P2 + 6HCl → 2PH3↑ + 3MgCl2' },
+      { group: 'VA grupa — Fosfors', num: '14', from: 'P', to: 'Ca3P2', reagent: '+ 3Ca, t', equation: '2P + 3Ca →(t) Ca3P2' },
+      { group: 'VA grupa — Fosfors', num: '15', from: 'Ca3P2', to: 'PH3', reagent: '+ 6H2O', equation: 'Ca3P2 + 6H2O → 2PH3↑ + 3Ca(OH)2' },
+      { group: 'VA grupa — Fosfors', num: '16', from: 'P', to: 'P2O5', reagent: '+ 5O2, t', equation: '4P + 5O2 →(t) 2P2O5' },
+      { group: 'VA grupa — Fosfors', num: '17', from: 'PH3', to: 'P2O5', reagent: '+ 4O2, t', equation: '2PH3 + 4O2 →(t) P2O5 + 3H2O' },
+      { group: 'VA grupa — Fosfors', num: '18', from: 'P2O3', to: 'P2O5', reagent: '+ O2, t', equation: 'P2O3 + O2 →(t) P2O5' },
+      { group: 'VA grupa — Fosfors', num: '19', from: 'P2O3', to: 'H3PO3', reagent: '+ 3H2O', equation: 'P2O3 + 3H2O → 2H3PO3' },
+      { group: 'VA grupa — Fosfors', num: '20', from: 'H3PO3', to: 'PH3 + H3PO4', reagent: 't', equation: '4H3PO3 →(t) PH3↑ + 3H3PO4' },
+      { group: 'VA grupa — Fosfors', num: '21', from: 'P2O5', to: 'H3PO4', reagent: '+ 3H2O', equation: 'P2O5 + 3H2O ⇄ 2H3PO4' },
+      { group: 'VA grupa — Fosfors', num: '22', from: 'H3PO4', to: 'P', reagent: '+ C, t', equation: 'H3PO4 → P (ar oglekli augstā t°)' },
+      { group: 'VA grupa — Fosfors', num: '23', from: 'P', to: 'PH3 + NaH2PO2', reagent: '+ NaOH + H2O, t', equation: '4P + 3NaOH + 3H2O →(t) PH3↑ + 3NaH2PO2' },
+      { group: 'VA grupa — Fosfors', num: '24', from: 'Ca3(PO4)2', to: 'P', reagent: '+ 3SiO2 + 5C, t', equation: 'Ca3(PO4)2 + 3SiO2 + 5C →(t) 2P + 3CaSiO3 + 5CO↑' },
+      { group: 'VA grupa — Fosfors', num: '25', from: 'Ca3(PO4)2', to: 'superfosfāts', reagent: '+ 2H2SO4', equation: 'Ca3(PO4)2 + 2H2SO4 → Ca(H2PO4)2·2CaSO4' },
+      { group: 'VA grupa — Fosfors', num: '26', from: 'Ca3(PO4)2', to: 'CaSO4', reagent: '+ 3H2SO4', equation: 'Ca3(PO4)2 + 3H2SO4 → 3CaSO4↓ + 2H3PO4' },
+
+      // VA grupa — Arsēns (1.–8.) — 23. lpp.
+      { group: 'VA grupa — Arsēns', num: '1', from: 'As2S3', to: 'As2O3', reagent: '+ 9O2, t', equation: '2As2S3 + 9O2 →(t) 2As2O3 + 6SO2↑' },
+      { group: 'VA grupa — Arsēns', num: '2', from: 'As2O3', to: 'Na3AsO3', reagent: '+ 6NaOH', equation: 'As2O3 + 6NaOH → 2Na3AsO3 + 3H2O' },
+      { group: 'VA grupa — Arsēns', num: '3', from: 'As2O3', to: 'H3AsO3', reagent: '+ 3H2O', equation: 'As2O3 + 3H2O ⇄ 2H3AsO3' },
+      { group: 'VA grupa — Arsēns', num: '4', from: 'As2O3', to: 'As', reagent: '+ 3C, t', equation: 'As2O3 + 3C →(t) 2As + 3CO↑' },
+      { group: 'VA grupa — Arsēns', num: '5', from: 'As', to: 'Mg3As2', reagent: '+ 3Mg, t', equation: '2As + 3Mg →(t) Mg3As2' },
+      { group: 'VA grupa — Arsēns', num: '6', from: 'Mg3As2', to: 'AsH3', reagent: '+ 6HCl', equation: 'Mg3As2 + 6HCl → 2AsH3↑ + 3MgCl2' },
+      { group: 'VA grupa — Arsēns', num: '7', from: 'As', to: 'H3AsO4', reagent: '+ 5HNO3 + 2H2O', equation: '3As + 5HNO3 + 2H2O → 3H3AsO4 + 5NO↑' },
+      { group: 'VA grupa — Arsēns', num: '8', from: 'H3AsO4', to: 'As2O5', reagent: 't', equation: '2H3AsO4 →(t) As2O5 + 3H2O' },
+
+      // VA grupa — Antimons (1.–11.) — 23. lpp.
+      { group: 'VA grupa — Antimons', num: '1', from: 'Sb2S3', to: 'Sb2O3', reagent: '+ 9O2, t', equation: '2Sb2S3 + 9O2 →(t) 2Sb2O3 + 6SO2↑' },
+      { group: 'VA grupa — Antimons', num: '2', from: 'Sb2O3', to: 'Na[Sb(OH)4]', reagent: '+ NaOH + H2O', equation: 'Sb2O3 + 2NaOH + 3H2O → 2Na[Sb(OH)4]' },
+      { group: 'VA grupa — Antimons', num: '3', from: 'Sb2O3', to: 'NaSbO2', reagent: '+ 2NaOH, t', equation: 'Sb2O3 + 2NaOH →(t) 2NaSbO2 + H2O' },
+      { group: 'VA grupa — Antimons', num: '4', from: 'Sb(OH)3', to: 'NaSbO2', reagent: '+ NaOH, t', equation: 'Sb(OH)3 + NaOH →(t) NaSbO2 + 2H2O' },
+      { group: 'VA grupa — Antimons', num: '5', from: 'Sb(OH)3', to: 'Sb2(SO4)3', reagent: '+ 3H2SO4', equation: '2Sb(OH)3 + 3H2SO4 → Sb2(SO4)3 + 6H2O' },
+      { group: 'VA grupa — Antimons', num: '6', from: 'SbCl3', to: 'Sb(OH)3', reagent: '+ 3NaOH', equation: 'SbCl3 + 3NaOH → Sb(OH)3↓ + 3NaCl' },
+      { group: 'VA grupa — Antimons', num: '7', from: 'Sb', to: 'Sb2O3', reagent: '+ 3O2, t', equation: '4Sb + 3O2 →(t) 2Sb2O3' },
+      { group: 'VA grupa — Antimons', num: '8', from: 'Sb2O3', to: 'Sb', reagent: '+ 3C, t', equation: '2Sb2O3 + 3C →(t) 4Sb + 3CO2↑' },
+      { group: 'VA grupa — Antimons', num: '9', from: 'Sb', to: 'Mg3Sb2', reagent: '+ 3Mg, t', equation: '2Sb + 3Mg →(t) Mg3Sb2' },
+      { group: 'VA grupa — Antimons', num: '10', from: 'Mg3Sb2', to: 'SbH3', reagent: '+ 6HCl', equation: 'Mg3Sb2 + 6HCl → 2SbH3↑ + 3MgCl2' },
+      { group: 'VA grupa — Antimons', num: '11', from: 'Sb', to: 'Sb2(SO4)3', reagent: '+ 6H2SO4(konc.), t', equation: '2Sb + 6H2SO4(konc.) →(t) Sb2(SO4)3 + 3SO2↑ + 6H2O' },
+
+      // VA grupa — Bismuts (1.–6.) — 23.–24. lpp.
+      { group: 'VA grupa — Bismuts', num: '1', from: 'Bi2S3', to: 'Bi2O3', reagent: '+ 9O2, t', equation: '2Bi2S3 + 9O2 →(t) 2Bi2O3 + 6SO2↑' },
+      { group: 'VA grupa — Bismuts', num: '2', from: 'Bi2O3', to: 'BiCl3', reagent: '+ 6HCl', equation: 'Bi2O3 + 6HCl → 2BiCl3 + 3H2O' },
+      { group: 'VA grupa — Bismuts', num: '3', from: 'Bi2O3', to: 'Bi', reagent: '+ 3C, t', equation: 'Bi2O3 + 3C →(t) 2Bi + 3CO↑' },
+      { group: 'VA grupa — Bismuts', num: '4', from: 'Bi', to: 'Bi2(SO4)3', reagent: '+ 6H2SO4(konc.), t', equation: '2Bi + 6H2SO4(konc.) →(t) 3SO2↑ + Bi2(SO4)3 + 6H2O' },
+      { group: 'VA grupa — Bismuts', num: '5', from: 'Bi', to: 'NO + Bi(NO3)3', reagent: '+ 4HNO3(atšķ.), t', equation: 'Bi + 4HNO3(atšķ.) →(t) NO↑ + Bi(NO3)3 + 2H2O' },
+      { group: 'VA grupa — Bismuts', num: '6', from: 'Bi2O3', to: 'Na3BiO4', reagent: '+ 2NaOH + Na2O2', equation: 'Bi2O3 + 2NaOH + 2Na2O2 → 2Na3BiO4 + H2O' },
+
+      // VIA grupa — Sērs (1.–42.) — 24.–25. lpp.
+      { group: 'VIA grupa — Sērs', num: '1', from: 'H2SO4(konc.)', to: 'H2S + Na2SO4', reagent: '+ 8Na', equation: '5H2SO4(konc.) + 8Na → 4Na2SO4 + H2S↑ + 4H2O' },
+      { group: 'VIA grupa — Sērs', num: '2', from: 'H2SO4(konc.)', to: 'S + ZnSO4', reagent: '+ 3Zn, t', equation: '4H2SO4(konc.) + 3Zn →(t) 3ZnSO4 + S↓ + 4H2O' },
+      { group: 'VIA grupa — Sērs', num: '3', from: 'H2SO4(konc.)', to: 'SO2 + CuSO4', reagent: '+ Cu, t', equation: '2H2SO4(konc.) + Cu →(t) CuSO4 + SO2↑ + 2H2O' },
+      { group: 'VIA grupa — Sērs', num: '4', from: 'H2SO4(konc.)', to: 'SO2', reagent: '+ S, t', equation: '2H2SO4(konc.) + S →(t) 3SO2↑ + 2H2O' },
+      { group: 'VIA grupa — Sērs', num: '5', from: 'H2SO4(konc.)', to: 'H3PO4 + CaSO4', reagent: '+ Ca3(PO4)2, t', equation: '3H2SO4(konc.) + Ca3(PO4)2 →(t) 2H3PO4 + 3CaSO4↓' },
+      { group: 'VIA grupa — Sērs', num: '6', from: 'H2SO4(konc.)', to: 'pirosērskābe', reagent: '+ SO3', equation: 'H2SO4(konc.) + SO3 → H2S2O7' },
+      { group: 'VIA grupa — Sērs', num: '7', from: 'H2SO4(konc.)', to: 'SO3', reagent: 't', equation: 'H2SO4(konc.) →(t) SO3↑ + H2O' },
+      { group: 'VIA grupa — Sērs', num: '8', from: 'Fe2(SO4)3', to: 'SO3', reagent: 't', equation: 'Fe2(SO4)3 →(t) 3SO3↑ + Fe2O3' },
+      { group: 'VIA grupa — Sērs', num: '9', from: 'FeSO4', to: 'SO3 + SO2', reagent: 't', equation: '2FeSO4 →(t) SO3↑ + SO2↑ + Fe2O3' },
+      { group: 'VIA grupa — Sērs', num: '10', from: 'FeSO4', to: 'dzelzs vitriols', reagent: '+ 7H2O', equation: 'FeSO4 + 7H2O → FeSO4·7H2O' },
+      { group: 'VIA grupa — Sērs', num: '11', from: 'CuSO4', to: 'FeSO4', reagent: '+ Fe', equation: 'CuSO4 + Fe → FeSO4 + Cu↓' },
+      { group: 'VIA grupa — Sērs', num: '12', from: 'CuSO4', to: 'vara vitriols', reagent: '+ 5H2O', equation: 'CuSO4 + 5H2O → CuSO4·5H2O' },
+      { group: 'VIA grupa — Sērs', num: '13', from: 'saharoze (C12H22O11)', to: 'C', reagent: 'k. H2SO4', equation: 'C12H22O11 →(k. H2SO4) 12C + 11H2O' },
+      { group: 'VIA grupa — Sērs', num: '14', from: 'CH3COOH + C2H5OH', to: 'CH3COOC2H5', reagent: 't, k. H2SO4', equation: 'CH3COOH + C2H5OH ⇄(t, k. H2SO4) CH3COOC2H5 + H2O' },
+      { group: 'VIA grupa — Sērs', num: '15', from: 'C2H5OH', to: 'C2H5OC2H5', reagent: 't, k. H2SO4', equation: '2C2H5OH →(t, k. H2SO4) C2H5OC2H5 + H2O' },
+      { group: 'VIA grupa — Sērs', num: '16', from: 'C6H6', to: 'C6H5NO2', reagent: '+ HONO2, t, k. H2SO4', equation: 'C6H6 + HONO2 →(t, k. H2SO4) C6H5NO2 + H2O' },
+      { group: 'VIA grupa — Sērs', num: '17', from: 'C2H5OH', to: 'C2H4', reagent: 't, k. H2SO4', equation: 'C2H5OH →(t, k. H2SO4) C2H4 + H2O' },
+      { group: 'VIA grupa — Sērs', num: '18', from: 'H2SO4(konc.)', to: 'SO2 + CO2', reagent: '+ C, t', equation: '2H2SO4(konc.) + C →(t) 2SO2↑ + CO2↑ + 2H2O' },
+      { group: 'VIA grupa — Sērs', num: '19', from: 'pirīts', to: 'SO2', reagent: '+ 11O2, t', equation: '4FeS2 + 11O2 →(t) 8SO2↑ + 2Fe2O3' },
+      { group: 'VIA grupa — Sērs', num: '20', from: 'SO2', to: 'H2SO3', reagent: '+ H2O', equation: 'SO2 + H2O ⇄ H2SO3' },
+      { group: 'VIA grupa — Sērs', num: '21', from: 'H2SO3', to: 'H2SO4', reagent: '+ O2', equation: '2H2SO3 + O2 → 2H2SO4' },
+      { group: 'VIA grupa — Sērs', num: '22', from: 'H2SO3', to: 'Na2SO3', reagent: '+ 2NaOH', equation: 'H2SO3 + 2NaOH → Na2SO3 + 2H2O' },
+      { group: 'VIA grupa — Sērs', num: '23', from: 'Na2SO3', to: 'Na2SO4 + SO2', reagent: '+ H2SO4', equation: 'Na2SO3 + H2SO4 → Na2SO4 + SO2↑ + H2O' },
+      { group: 'VIA grupa — Sērs', num: '24', from: 'Na2SO4', to: 'NaHSO4', reagent: '+ H2SO4', equation: 'Na2SO4 + H2SO4 → 2NaHSO4' },
+      { group: 'VIA grupa — Sērs', num: '25', from: 'Na2SO4', to: 'Na2SO4·10H2O', reagent: '+ 10H2O', equation: 'Na2SO4 + 10H2O → Na2SO4·10H2O' },
+      { group: 'VIA grupa — Sērs', num: '26', from: 'Na2SO4', to: 'CaSO4', reagent: '+ CaCl2', equation: 'Na2SO4 + CaCl2 → CaSO4↓ + 2NaCl' },
+      { group: 'VIA grupa — Sērs', num: '27', from: 'CaSO4', to: 'CaSO4·2H2O', reagent: '+ 2H2O', equation: 'CaSO4 + 2H2O → CaSO4·2H2O' },
+      { group: 'VIA grupa — Sērs', num: '28', from: 'Na2SO4', to: 'BaSO4', reagent: '+ BaCl2', equation: 'Na2SO4 + BaCl2 → BaSO4↓ + 2NaCl' },
+      { group: 'VIA grupa — Sērs', num: '29', from: 'BaSO4', to: 'BaS', reagent: '+ 4C, t', equation: 'BaSO4 + 4C →(t) BaS + 4CO↑' },
+      { group: 'VIA grupa — Sērs', num: '30', from: 'Na2SO3', to: 'Na2S2O3', reagent: '+ S, t', equation: 'Na2SO3 + S →(t) Na2S2O3' },
+      { group: 'VIA grupa — Sērs', num: '31', from: 'Na2S2O3', to: 'H2S2O3', reagent: '+ H2SO4', equation: 'Na2S2O3 + H2SO4 → H2S2O3 + Na2SO4' },
+      { group: 'VIA grupa — Sērs', num: '32', from: 'H2S2O3', to: 'SO2 + S', reagent: 't', equation: 'H2S2O3 →(t) SO2↑ + S↓ + H2O' },
+      { group: 'VIA grupa — Sērs', num: '33', from: 'ZnS', to: 'SO2 + ZnO', reagent: '+ 3O2, t', equation: '2ZnS + 3O2 →(t) 2SO2↑ + 2ZnO' },
+      { group: 'VIA grupa — Sērs', num: '34', from: 'ZnS', to: 'H2S', reagent: '+ 2HCl', equation: 'ZnS + 2HCl → H2S↑ + ZnCl2' },
+      { group: 'VIA grupa — Sērs', num: '35', from: 'CnH2n+2', to: 'H2S + CnH2n', reagent: '+ S, t', equation: 'CnH2n+2 + S →(t) H2S↑ + CnH2n' },
+      { group: 'VIA grupa — Sērs', num: '36', from: 'H2S', to: 'Na2S', reagent: '+ 2NaOH', equation: 'H2S + 2NaOH → Na2S + 2H2O' },
+      { group: 'VIA grupa — Sērs', num: '37', from: 'H2S', to: 'S', reagent: '+ O2 (nepiet.)', equation: '2H2S + O2 → 2S↓ + 2H2O' },
+      { group: 'VIA grupa — Sērs', num: '38', from: 'S', to: 'Na2S', reagent: '+ 2Na, t', equation: 'S + 2Na →(t) Na2S' },
+      { group: 'VIA grupa — Sērs', num: '39', from: 'H2S', to: 'Ag2S', reagent: '+ 4Ag + O2', equation: '2H2S + 4Ag + O2 → 2Ag2S↓ + 2H2O' },
+      { group: 'VIA grupa — Sērs', num: '40', from: 'S', to: 'Al2S3', reagent: '+ 2Al, t', equation: '3S + 2Al →(t) Al2S3' },
+      { group: 'VIA grupa — Sērs', num: '41', from: 'Al2S3', to: 'H2S', reagent: '+ 6H2O', equation: 'Al2S3 + 6H2O → 2Al(OH)3↓ + 3H2S↑' },
+      { group: 'VIA grupa — Sērs', num: '42', from: 'Na2S', to: 'PbS', reagent: '+ Pb(NO3)2', equation: 'Na2S + Pb(NO3)2 → PbS↓ + 2NaNO3' },
+
+      // VIA grupa — Selēns (1.–17.) — 25. lpp.
+      { group: 'VIA grupa — Selēns', num: '1', from: 'SeO2', to: 'Se', reagent: '+ 2SO2, t', equation: 'SeO2 + 2SO2 →(t) Se↓ + 2SO3' },
+      { group: 'VIA grupa — Selēns', num: '2', from: 'Se', to: 'SeO2', reagent: '+ O2, t', equation: 'Se + O2 →(t) SeO2' },
+      { group: 'VIA grupa — Selēns', num: '3', from: 'Se', to: 'SeSO3', reagent: '+ H2SO4, t', equation: 'Se + H2SO4 →(t) SeSO3 + H2O' },
+      { group: 'VIA grupa — Selēns', num: '4', from: 'Se', to: 'Na2Se', reagent: '+ 2Na, t', equation: 'Se + 2Na →(t) Na2Se' },
+      { group: 'VIA grupa — Selēns', num: '5', from: 'Se', to: 'K2Se + K2SeO3', reagent: '+ 6KOH, t', equation: '3Se + 6KOH →(t) 2K2Se + 3H2O + K2SeO3' },
+      { group: 'VIA grupa — Selēns', num: '6', from: 'Se', to: 'H2SeO3', reagent: '+ 4HNO3 + H2O', equation: '3Se + 4HNO3 + H2O → 3H2SeO3 + 4NO↑' },
+      { group: 'VIA grupa — Selēns', num: '7', from: 'H2SeO3', to: 'Se', reagent: '+ 2H2SO3', equation: 'H2SeO3 + 2H2SO3 → Se↓ + 2H2SO4 + H2O' },
+      { group: 'VIA grupa — Selēns', num: '8', from: 'Se', to: 'H2Se', reagent: '+ H2, t', equation: 'Se + H2 ⇄(t) H2Se↑' },
+      { group: 'VIA grupa — Selēns', num: '9', from: 'Na2Se', to: 'H2Se', reagent: '+ H2SO4', equation: 'Na2Se + H2SO4 → H2Se↑ + Na2SO4' },
+      { group: 'VIA grupa — Selēns', num: '10', from: 'H2Se', to: 'ZnSe', reagent: '+ ZnSO4', equation: 'H2Se + ZnSO4 → ZnSe↓ + H2SO4' },
+      { group: 'VIA grupa — Selēns', num: '11', from: 'ZnSe', to: 'SeO2', reagent: '+ 3O2, t', equation: '2ZnSe + 3O2 →(t) 2SeO2 + 2ZnO' },
+      { group: 'VIA grupa — Selēns', num: '12', from: 'H2Se', to: 'SeO2', reagent: '+ 3O2, t', equation: '2H2Se + 3O2 →(t) 2SeO2 + 2H2O' },
+      { group: 'VIA grupa — Selēns', num: '13', from: 'SeO2', to: 'H2SeO3', reagent: '+ H2O', equation: 'SeO2 + H2O → H2SeO3' },
+      { group: 'VIA grupa — Selēns', num: '14', from: 'H2SeO3', to: 'Na2SeO3', reagent: '+ 2NaOH', equation: 'H2SeO3 + 2NaOH → Na2SeO3 + 2H2O' },
+      { group: 'VIA grupa — Selēns', num: '15', from: 'H2SeO4', to: 'H2SeO3', reagent: '+ 2HCl', equation: 'H2SeO4 + 2HCl → H2SeO3 + Cl2↑ + H2O' },
+      { group: 'VIA grupa — Selēns', num: '16', from: 'H2SeO4', to: 'K2SeO4', reagent: '+ 2KOH', equation: 'H2SeO4 + 2KOH → K2SeO4 + 2H2O' },
+      { group: 'VIA grupa — Selēns', num: '17', from: 'K2SeO4', to: 'SeO3', reagent: '+ SO3, t', equation: 'K2SeO4 + SO3 →(t) SeO3 + K2SO4' },
+
+      // VIA grupa — Telūrs (1.–3.) — 25. lpp.
+      { group: 'VIA grupa — Telūrs', num: '1', from: 'H2TeO3', to: 'Te', reagent: '+ 2H2SO3', equation: 'H2TeO3 + 2H2SO3 → Te↓ + 2H2SO4 + H2O' },
+      { group: 'VIA grupa — Telūrs', num: '2', from: 'Te', to: 'H2TeO3', reagent: '+ 4HNO3 + H2O', equation: '3Te + 4HNO3 + H2O → 3H2TeO3 + 4NO↑' },
+      { group: 'VIA grupa — Telūrs', num: '3', from: 'Te', to: 'Na2Te', reagent: '+ 2Na, t', equation: 'Te + 2Na →(t) Na2Te' }
+    ];
+
+    /**
+     * Triviālo nosaukumu un ķīmisko formulu saraksts spēles režīmam
+     * "Triviālie nosaukumi -> Formula" un attēlošanai pēc izvēles (Formula / Nosaukums / Abi).
+     */
+    const TRIVIAL_NAMES_SEED = [
+      // IA grupa
+      {
+        id: 'triv-kristaliska-soda',
+        name: 'kristāliskā soda',
+        formula: 'Na2CO3·10H2O',
+        aliases: ['Na2CO3*10H2O', 'Na2CO3.10H2O', 'Na2CO3·10H₂O'],
+        group: 'IA grupa (Li, Na, K, Cs)',
+        hint: 'Nātrija karbonāta dekahidrāts — soda ar 10 kristālūdens molekulām.'
+      },
+      {
+        id: 'triv-kaustiska-soda',
+        name: 'kaustiskā soda',
+        formula: 'NaOH',
+        aliases: ['Na(OH)'],
+        group: 'IA grupa (Li, Na, K, Cs)',
+        hint: 'Kodīgais nātrijs — stiprs sārms, nātrija hidroksīds.'
+      },
+      {
+        id: 'triv-dzerama-soda',
+        name: 'dzeramā soda',
+        formula: 'NaHCO3',
+        aliases: ['Na2CO3 + CO2 + H2O -> 2NaHCO3', 'nātrija hidrogēnkarbonāts'],
+        group: 'IA grupa (Li, Na, K, Cs)',
+        hint: 'Nātrija hidrogēnkarbonāts.'
+      },
+      {
+        id: 'triv-bertole-sals',
+        name: 'Bertolē sāls',
+        formula: 'KClO3',
+        aliases: ['KClO₃'],
+        group: 'IA grupa (Li, Na, K, Cs)',
+        hint: 'Kālija hlorāts — rodas, karsējot KOH ar Cl2.'
+      },
+      {
+        id: 'triv-kodigais-kalijs',
+        name: 'kodīgais kālijs',
+        formula: 'KOH',
+        aliases: ['K(OH)'],
+        group: 'IA grupa (Li, Na, K, Cs)',
+        hint: 'Kālija hidroksīds.'
+      },
+      {
+        id: 'triv-potasa',
+        name: 'potaša',
+        formula: 'K2CO3',
+        aliases: ['K₂CO₃'],
+        group: 'IA grupa (Li, Na, K, Cs)',
+        hint: 'Bezūdens kālija karbonāts.'
+      },
+
+      // IIA grupa
+      {
+        id: 'triv-purva-gaze',
+        name: 'purva gāze',
+        formula: 'CH4',
+        aliases: ['CH₄', 'metāns'],
+        group: 'IIA grupa (Be, Mg, Ca, Ba)',
+        hint: 'Vienkāršākais ogļūdeņradis — metāns.'
+      },
+      {
+        id: 'triv-dzestie-kalki',
+        name: 'dzēstie kaļķi',
+        formula: 'Ca(OH)2',
+        aliases: ['Ca(OH)₂'],
+        group: 'IIA grupa (Be, Mg, Ca, Ba)',
+        hint: 'Kalcija hidroksīds, ko iegūst no CaO un H2O.'
+      },
+      {
+        id: 'triv-kalku-piens',
+        name: 'kaļķu piens',
+        formula: 'Ca(OH)2',
+        aliases: ['Ca(OH)₂', 'Ca(OH)2 suspensija'],
+        group: 'IIA grupa (Be, Mg, Ca, Ba)',
+        hint: 'Ca(OH)2 ūdens suspensija.'
+      },
+      {
+        id: 'triv-precipitats',
+        name: 'precipitāts',
+        formula: 'CaHPO4·2H2O',
+        aliases: ['CaHPO4*2H2O', 'CaHPO4.2H2O'],
+        group: 'IIA grupa (Be, Mg, Ca, Ba)',
+        hint: 'Fosfora minerālmēsls — kalcija hidrogēnfosfāta dihidrāts.'
+      },
+      {
+        id: 'triv-divkarsais-superfosfats',
+        name: 'divkāršais superfosfāts',
+        formula: 'Ca(H2PO4)2',
+        aliases: ['Ca(H2PO4)2·H2O', 'Ca(H2PO4)₂'],
+        group: 'IIA grupa (Be, Mg, Ca, Ba)',
+        hint: 'Kalcija dihidrogēnfosfāts.'
+      },
+      {
+        id: 'triv-rugtais-sals',
+        name: 'rūgtais sāls',
+        formula: 'MgSO4·7H2O',
+        aliases: ['MgSO4*7H2O', 'MgSO4.7H2O', 'epsomīts'],
+        group: 'IIA grupa (Be, Mg, Ca, Ba)',
+        hint: 'Magnija sulfāta heptahidrāts.'
+      },
+      {
+        id: 'triv-barīta-udens',
+        name: 'barīta ūdens',
+        formula: 'Ba(OH)2',
+        aliases: ['Ba(OH)₂'],
+        group: 'IIA grupa (Be, Mg, Ca, Ba)',
+        hint: 'Bārija hidroksīda šķīdums.'
+      },
+
+      // IVA grupa
+      {
+        id: 'triv-kveri',
+        name: 'kvēpi',
+        formula: 'C',
+        aliases: ['ogleklis', 'oglis'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Smalki disperģēts ogleklis.'
+      },
+      {
+        id: 'triv-udensgaze',
+        name: 'ūdensgāze',
+        formula: 'CO + H2',
+        aliases: ['CO+H2', 'CO + H₂'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Oglekļa(II) oksīda un ūdeņraža maisījums (C + H2O, t°).'
+      },
+      {
+        id: 'triv-fosgens',
+        name: 'fosgēns',
+        formula: 'COCl2',
+        aliases: ['COCl₂'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Rodas no CO un Cl2 gaismā (hν).'
+      },
+      {
+        id: 'triv-skudrskabe',
+        name: 'skudrskābe',
+        formula: 'HCOOH',
+        aliases: ['CH2O2', 'metānskābe'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Vienkāršākā karbonskābe.'
+      },
+      {
+        id: 'triv-kalcineta-soda',
+        name: 'kalcinētā soda',
+        formula: 'Na2CO3',
+        aliases: ['Na₂CO₃'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Bezūdens nātrija karbonāts (rodas, karsējot NaHCO3).'
+      },
+      {
+        id: 'triv-velas-soda',
+        name: 'veļas soda',
+        formula: 'Na2CO3·10H2O',
+        aliases: ['Na2CO3*10H2O', 'Na2CO3.10H2O'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Nātrija karbonāta kristālhidrāts ar 10 H2O.'
+      },
+      {
+        id: 'triv-ogleskaba-gaze',
+        name: 'ogļskābā gāze',
+        formula: 'CO2',
+        aliases: ['CO₂'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Oglekļa(IV) oksīds.'
+      },
+      {
+        id: 'triv-tvana-gaze',
+        name: 'tvana gāze',
+        formula: 'CO',
+        aliases: ['oglekļa(II) oksīds'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Oglekļa(II) oksīds.'
+      },
+      {
+        id: 'triv-metanols',
+        name: 'metanols',
+        formula: 'CH3OH',
+        aliases: ['CH3-OH', 'CH₃OH'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Metilspirts — rodas no CO un 2H2 pie t, p, kat.'
+      },
+      {
+        id: 'triv-krits',
+        name: 'krīts',
+        formula: 'CaCO3',
+        aliases: ['CaCO₃', 'kaļķakmens', 'marmors'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Kalcija karbonāts.'
+      },
+      {
+        id: 'triv-malahits',
+        name: 'malahīts',
+        formula: '(CuOH)2CO3',
+        aliases: ['Cu2CO3(OH)2', 'CuCO3·Cu(OH)2'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Bāziskais vara(II) karbonāts.'
+      },
+      {
+        id: 'triv-vinogu-cukurs',
+        name: 'vīnogu cukurs',
+        formula: 'C6H12O6',
+        aliases: ['glikoze', 'C6H12O6'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Glikoze — fotosintēzes ogļhidrāts.'
+      },
+      {
+        id: 'triv-viterits',
+        name: 'viterīts',
+        formula: 'BaCO3',
+        aliases: ['BaCO₃'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Bārija karbonāts.'
+      },
+      {
+        id: 'triv-siderits',
+        name: 'siderīts',
+        formula: 'FeCO3',
+        aliases: ['FeCO₃'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Dzelzs(II) karbonāts.'
+      },
+      {
+        id: 'triv-baltie-kvepi',
+        name: 'baltie kvēpi',
+        formula: 'SiO2',
+        aliases: ['SiO₂', 'silīcija dioksīds'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Silīcija(IV) oksīds (rodas, karsējot H2SiO3).'
+      },
+      {
+        id: 'triv-karborunds',
+        name: 'karborunds',
+        formula: 'SiC',
+        aliases: ['silīcija karbīds'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Silīcija karbīds (Si + C, t°).'
+      },
+      {
+        id: 'triv-stikls',
+        name: 'stikls',
+        formula: 'Na2O·CaO·6SiO2',
+        aliases: ['Na2O*CaO*6SiO2', 'Na2CaSi6O14'],
+        group: 'IVA grupa — Ogleklis un silīcijs',
+        hint: 'Nātrija-kalcija silikātstikls.'
+      },
+      {
+        id: 'triv-svina-spide',
+        name: 'svina spīde',
+        formula: 'PbS',
+        aliases: ['PbS'],
+        group: 'IVA grupa — Ge, Sn, Pb',
+        hint: 'Svina(II) sulfīds.'
+      },
+      {
+        id: 'triv-svina-cukurs',
+        name: 'svina cukurs',
+        formula: '(CH3COO)2Pb',
+        aliases: ['Pb(CH3COO)2', 'svina(II) acetāts'],
+        group: 'IVA grupa — Ge, Sn, Pb',
+        hint: 'Svina(II) acetāts.'
+      },
+
+      // VA grupa
+      {
+        id: 'triv-amonjakudens',
+        name: 'amonjakūdens',
+        formula: 'NH3·H2O',
+        aliases: ['NH4OH', 'NH3*H2O', 'NH3.H2O'],
+        group: 'VA grupa — Amonjaks',
+        hint: 'Amonjaka ūdens šķīdums.'
+      },
+      {
+        id: 'triv-amonija-salpetris',
+        name: 'amonija salpetris',
+        formula: 'NH4NO3',
+        aliases: ['NH4NO₃'],
+        group: 'VA grupa — Amonjaks',
+        hint: 'Amonija nitrāts.'
+      },
+      {
+        id: 'triv-amofoss',
+        name: 'amofoss',
+        formula: 'NH4H2PO4',
+        aliases: ['(NH4)H2PO4'],
+        group: 'VA grupa — Amonjaks',
+        hint: 'Amonija dihidrogēnfosfāts.'
+      },
+      {
+        id: 'triv-urinviela',
+        name: 'urīnviela',
+        formula: 'CO(NH2)2',
+        aliases: ['CH4N2O', '(NH2)2CO', 'karbamīds'],
+        group: 'VA grupa — Amonjaks',
+        hint: 'Karbamīds — rodas no CO2 un 2NH3.'
+      },
+      {
+        id: 'triv-salmiaks',
+        name: 'salmiaks',
+        formula: 'NH4Cl',
+        aliases: ['NH4Cl'],
+        group: 'VA grupa — Amonjaks',
+        hint: 'Amonija hlorīds.'
+      },
+      {
+        id: 'triv-superfosfats',
+        name: 'superfosfāts',
+        formula: 'Ca(H2PO4)2·2CaSO4',
+        aliases: ['Ca(H2PO4)2*2CaSO4', 'Ca(H2PO4)2.2CaSO4'],
+        group: 'VA grupa — Fosfors',
+        hint: 'Vienkāršais superfosfāts ar kalcija sulfātu.'
+      },
+
+      // VIA grupa
+      {
+        id: 'triv-piroserskabe',
+        name: 'pirosērskābe',
+        formula: 'H2S2O7',
+        aliases: ['H2SO4·SO3', 'H2S2O₇'],
+        group: 'VIA grupa — Sērs',
+        hint: 'Disērskābe (rodas no H2SO4 un SO3).'
+      },
+      {
+        id: 'triv-dzelzs-vitriols',
+        name: 'dzelzs vitriols',
+        formula: 'FeSO4·7H2O',
+        aliases: ['FeSO4*7H2O', 'FeSO4.7H2O'],
+        group: 'VIA grupa — Sērs',
+        hint: 'Dzelzs(II) sulfāta heptahidrāts.'
+      },
+      {
+        id: 'triv-vara-vitriols',
+        name: 'vara vitriols',
+        formula: 'CuSO4·5H2O',
+        aliases: ['CuSO4*5H2O', 'CuSO4.5H2O'],
+        group: 'VIA grupa — Sērs',
+        hint: 'Vara(II) sulfāta pentahidrāts (zili kristāli).'
+      },
+      {
+        id: 'triv-pirits',
+        name: 'pirīts',
+        formula: 'FeS2',
+        aliases: ['FeS₂', 'dzelzs pirīts'],
+        group: 'VIA grupa — Sērs',
+        hint: 'Dzelzs disulfīds.'
+      }
+    ];
+
+    let steps = [];
+    let currentView = 'practice';
+    let queue = [];
+    let queuePos = 0;
+    let checkResult = null;
+    let equationOpen = false;
+    const expandedListIds = new Set();
+    let toastTimer = null;
+
+    // Triviālo nosaukumu spēles režīma stāvoklis
+    let trivialDisplayMode = 'both'; // 'formula' | 'name' | 'both'
+    let trivialQueue = [];
+    let trivialPos = 0;
+    let trivialCheckResult = null;
+    let trivialHintOpen = false;
+    let trivialStatuses = {}; // { [id]: 'known' | 'review' | 'unknown' }
+
+    function initApp() {
+      try {
+        initTheme();
+        loadTrivialDisplayMode();
+        loadTrivialStatuses();
+        loadSteps();
+        populateGroupSuggestions();
+        rebuildQueue();
+        rebuildTrivialQueue();
+        renderAll();
+      } catch (err) {
+        console.error('Inicializācijas kļūda:', err);
+        steps = buildSeedSteps();
+        populateGroupSuggestions();
+        rebuildQueue();
+        rebuildTrivialQueue();
+        renderAll();
+      }
+    }
+
+    function loadSteps() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            steps = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Neizdevās nolasīt saglabātās pārvērtības:', e);
+      }
+      steps = buildSeedSteps();
+    }
+
+    function buildSeedSteps() {
+      return ANSWER_SHEET_STEPS.map((s, idx) => ({
+        id: `ans-${idx + 1}`,
+        group: s.group,
+        num: s.num || '',
+        from: s.from,
+        to: s.to,
+        reagent: s.reagent || '',
+        equation: s.equation || '',
+        note: s.note || '',
+        status: s.status || 'unknown'
+      }));
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(saved ? saved === 'dark' : prefersDark);
+    }
+
+    function applyTheme(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      const icon = document.getElementById('themeIcon');
+      if (icon) icon.textContent = isDark ? '☀️ Gaišs' : '🌙 Tumšs';
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+    }
+
+    function toggleTheme() {
+      applyTheme(!document.documentElement.classList.contains('dark'));
+    }
+
+    /**
+     * Ielādē un saglabā pārslēdzamo triviālo nosaukumu attēlošanas režīmu (Formula / Nosaukums / Abi).
+     */
+    function loadTrivialDisplayMode() {
+      const saved = localStorage.getItem(TRIVIAL_MODE_KEY);
+      if (['formula', 'name', 'both'].includes(saved)) {
+        trivialDisplayMode = saved;
+      } else {
+        trivialDisplayMode = 'both';
+      }
+      syncTrivialModeButtons();
+    }
+
+    function setTrivialDisplayMode(mode) {
+      if (!['formula', 'name', 'both'].includes(mode)) return;
+      trivialDisplayMode = mode;
+      try {
+        localStorage.setItem(TRIVIAL_MODE_KEY, mode);
+      } catch (e) {
+        console.error('Neizdevās saglabāt triviālo režīmu:', e);
+      }
+      syncTrivialModeButtons();
+      renderPracticeCard();
+      renderTrivialGame();
+      renderListView();
+    }
+
+    function syncTrivialModeButtons() {
+      document.querySelectorAll('.trivial-mode-btn').forEach((btn) => {
+        const isSelected = btn.getAttribute('data-trivial-mode') === trivialDisplayMode;
+        btn.className = isSelected
+          ? 'trivial-mode-btn px-3 py-1 rounded-lg text-xs font-semibold transition bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-sm'
+          : 'trivial-mode-btn px-3 py-1 rounded-lg text-xs font-semibold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+      });
+    }
+
+    function loadTrivialStatuses() {
+      try {
+        const raw = localStorage.getItem(TRIVIAL_STATUS_KEY);
+        trivialStatuses = raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        trivialStatuses = {};
+      }
+    }
+
+    function saveTrivialStatuses() {
+      try {
+        localStorage.setItem(TRIVIAL_STATUS_KEY, JSON.stringify(trivialStatuses));
+      } catch (e) {
+        console.error('Neizdevās saglabāt triviālo statusus:', e);
+      }
+    }
+
+    function saveSteps() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(steps));
+      } catch (e) {
+        console.error('Neizdevās saglabāt datus:', e);
+        showToast('Neizdevās saglabāt pārlūkā.', 'error');
+      }
+    }
+
+    /**
+     * Formatē ķīmiskās formulas, bultiņas, indeksu ciparus un lādiņus.
+     */
+    function formatChem(text) {
+      if (!text) return '';
+      let out = String(text)
+        .replace(/<=>/g, ' ⇄ ')
+        .replace(/->/g, ' → ')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+      out = out.replace(/\^([0-9]*[+-])/g, (_, ch) => `<sup>${ch}</sup>`);
+      out = out.replace(/([A-Za-z\)\]])(\d+)/g, (_, prefix, digits) => `${prefix}<sub>${digits}</sub>`);
+      return `<span>${out}</span>`;
+    }
+
+    function escapePlain(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function populateGroupSuggestions() {
+      const uniqueGroups = Array.from(new Set(steps.map((s) => s.group).filter(Boolean)));
+      const datalist = document.getElementById('groupSuggestions');
+      if (datalist) {
+        datalist.innerHTML = uniqueGroups.map((g) => `<option value="${escapePlain(g)}"></option>`).join('');
+      }
+    }
+
+    function matchesGroupFilter(stepGroup, filterVal) {
+      if (!filterVal || filterVal === 'ALL') return true;
+      if (filterVal.startsWith('GRP:')) {
+        const prefix = filterVal.slice(4) + ' grupa';
+        return stepGroup.startsWith(prefix);
+      }
+      return stepGroup === filterVal;
+    }
+
+    function getFilteredSteps() {
+      const group = document.getElementById('groupSelect')?.value || 'ALL';
+      const statusFilter = document.getElementById('statusSelect')?.value || 'ALL';
+      const q = (document.getElementById('searchBox')?.value || '').trim().toLowerCase();
+
+      return steps.filter((s) => {
+        if (!matchesGroupFilter(s.group, group)) return false;
+
+        if (statusFilter === 'not_known' && s.status === 'known') return false;
+        if (statusFilter === 'unknown' && s.status !== 'unknown') return false;
+        if (statusFilter === 'review' && s.status !== 'review') return false;
+        if (statusFilter === 'known' && s.status !== 'known') return false;
+        if (statusFilter === 'missing_reagent' && s.reagent.trim() !== '') return false;
+
+        if (!q) return true;
+        const hay = `${s.group} ${s.num} ${s.from} ${s.to} ${s.reagent} ${s.equation} ${s.note}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function onFilterChange() {
+      rebuildQueue();
+      rebuildTrivialQueue();
+      renderAll();
+    }
+
+    function resetAllFilters() {
+      document.getElementById('groupSelect').value = 'ALL';
+      document.getElementById('statusSelect').value = 'ALL';
+      document.getElementById('searchBox').value = '';
+      rebuildQueue();
+      rebuildTrivialQueue();
+      renderAll();
+    }
+
+    function rebuildQueue() {
+      const filtered = getFilteredSteps();
+      queue = filtered.map((x) => x.id);
+      queuePos = 0;
+      checkResult = null;
+      equationOpen = false;
+    }
+
+    function shuffleQueue() {
+      for (let i = queue.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [queue[i], queue[j]] = [queue[j], queue[i]];
+      }
+      queuePos = 0;
+      checkResult = null;
+      equationOpen = false;
+      renderPracticeCard();
+      showToast('Trenažiera secība samaisīta!', 'info');
+    }
+
+    function switchView(view) {
+      currentView = view;
+      document.getElementById('viewPractice').classList.toggle('hidden', view !== 'practice');
+      document.getElementById('viewTrivial').classList.toggle('hidden', view !== 'trivial');
+      document.getElementById('viewList').classList.toggle('hidden', view !== 'list');
+      document.getElementById('viewManage').classList.toggle('hidden', view !== 'manage');
+
+      const tabMap = {
+        practice: document.getElementById('tabPractice'),
+        trivial: document.getElementById('tabTrivial'),
+        list: document.getElementById('tabList'),
+        manage: document.getElementById('tabManage')
+      };
+
+      Object.entries(tabMap).forEach(([k, btn]) => {
+        if (!btn) return;
+        const active = k === view;
+        btn.className = active
+          ? 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-sm'
+          : 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+      });
+
+      renderAll();
+    }
+
+    function renderAll() {
+      updateStats();
+      renderPracticeCard();
+      renderTrivialGame();
+      renderListView();
+    }
+
+    function updateStats() {
+      const total = steps.length;
+      const known = steps.filter((s) => s.status === 'known').length;
+      const review = steps.filter((s) => s.status === 'review').length;
+      const withReagent = steps.filter((s) => s.reagent.trim().length > 0 || s.equation.trim().length > 0).length;
+      const pct = total > 0 ? Math.round((known / total) * 100) : 0;
+
+      document.getElementById('cntTotal').textContent = total;
+      document.getElementById('cntKnown').textContent = known;
+      document.getElementById('cntReview').textContent = review;
+      document.getElementById('cntHasAns').textContent = withReagent;
+
+      document.getElementById('progressFill').style.width = `${pct}%`;
+      document.getElementById('progressPill').textContent = `${pct}% kā "Zinu" (${known}/${total})`;
+
+      const hint = document.getElementById('progressHint');
+      if (pct < 50) {
+        hint.textContent = `Atzīmē jau zināmās reakcijas (~50%+) kā "Zinu", lai ātrāk nonāktu pie nezināmajām pārvērtībām.`;
+      } else if (pct < 100) {
+        hint.textContent = `Vairāk nekā puse atzīmēta kā "Zinu"! Atlikuši ${total - known} posmi pilnai pārliecībai.`;
+      } else {
+        hint.textContent = `100% pārvērtību atzīmētas kā "Zinu"!`;
+      }
+    }
+
+    /**
+     * Galvenā trenažiera kartīte ar reaģenta pārbaudi un atveramu/slēdzamu pilnu reakcijas vienādojumu.
+     */
+    function renderPracticeCard() {
+      const mount = document.getElementById('trainerCardMount');
+      if (!mount) return;
+
+      if (queue.length === 0) {
+        mount.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-[#10182e] p-10 text-center space-y-3">
+            <p class="text-base font-bold">Nav nevienas pārvērtības ar šādiem filtriem.</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Maini grupu/statusa filtru vai notīri filtrus.</p>
+            <button onclick="resetAllFilters()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-sm font-semibold transition">
+              Notīrīt filtrus
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (queuePos < 0 || queuePos >= queue.length) queuePos = 0;
+      const step = steps.find((s) => s.id === queue[queuePos]);
+      if (!step) {
+        rebuildQueue();
+        renderPracticeCard();
+        return;
+      }
+
+      const statusBadge = getStatusChip(step.status);
+
+      mount.innerHTML = `
+        <div class="max-w-4xl mx-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#10182e] p-5 sm:p-8 shadow-sm space-y-6">
+          <!-- Kartītes virsraksts -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20">
+                ${escapePlain(step.group)}
+              </span>
+              ${step.num ? `
+                <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20">
+                  Nr. ${escapePlain(step.num)}
+                </span>
+              ` : ''}
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <div class="inline-flex items-center bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-800">
+                <button type="button" data-trivial-mode="formula" onclick="setTrivialDisplayMode('formula')" class="trivial-mode-btn px-2 py-0.5 rounded-md text-[11px] font-semibold transition">Formula</button>
+                <button type="button" data-trivial-mode="name" onclick="setTrivialDisplayMode('name')" class="trivial-mode-btn px-2 py-0.5 rounded-md text-[11px] font-semibold transition">Nosaukums</button>
+                <button type="button" data-trivial-mode="both" onclick="setTrivialDisplayMode('both')" class="trivial-mode-btn px-2 py-0.5 rounded-md text-[11px] font-semibold transition">Abi</button>
+              </div>
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                ${queuePos + 1} / ${queue.length}
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${statusBadge.cls}">
+                ${statusBadge.text}
+              </span>
+            </div>
+          </div>
+
+          <!-- Pārvērtības shēma -->
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-5 sm:p-7">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 text-center">
+              Izdomā reaģentu / apstākļus, kas pārved no sākuma vielas uz gala vielu
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-5 text-center">
+              <div class="px-4 py-3 rounded-xl bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white min-w-[130px]">
+                ${formatChem(step.from)}
+              </div>
+
+              <div class="flex flex-col items-center">
+                <div class="px-3.5 py-1 rounded-full text-xs font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                  ? reaģents / t°
+                </div>
+                <div class="text-2xl sm:text-3xl font-bold text-sky-500 leading-none my-0.5 rotate-90 sm:rotate-0">
+                  ⟶
+                </div>
+              </div>
+
+              <div class="px-4 py-3 rounded-xl bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-lg sm:text-2xl font-extrabold text-sky-700 dark:text-sky-300 min-w-[130px]">
+                ${formatChem(step.to)}
+              </div>
+            </div>
+          </div>
+
+          <!-- Reaģenta ievade, pārbaude un vienādojuma poga -->
+          <div class="space-y-3">
+            <label for="guessInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Ieraksti reaģentu vai apstākļus (piem., + H2O, + 2HCl, t, līdzstrāva, k. H2SO4)
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input
+                id="guessInput"
+                type="text"
+                onkeydown="if(event.key==='Enter'){event.preventDefault(); checkGuess('${step.id}');}"
+                placeholder="Ieraksti reaģentu / apstākļus..."
+                class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-4 py-3 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+              <button onclick="checkGuess('${step.id}')" class="px-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm shadow-sm transition shrink-0">
+                Pārbaudīt
+              </button>
+              <button onclick="togglePracticeEquation()" class="px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-sm transition shrink-0">
+                ${equationOpen ? 'Paslēpt vienādojumu' : 'Atvērt vienādojumu'}
+              </button>
+            </div>
+          </div>
+
+          ${checkResult ? renderReagentCheckBox(step) : ''}
+          ${equationOpen ? renderEquationBox(step) : ''}
+
+          <!-- Statusa atzīmēšana un navigācija -->
+          <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">Statuss:</span>
+              <button onclick="markAndNext('${step.id}', 'known')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                ✓ Zinu
+              </button>
+              <button onclick="markAndNext('${step.id}', 'review')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white transition">
+                ↻ Jāatkārto
+              </button>
+              <button onclick="markAndNext('${step.id}', 'unknown')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-600 hover:bg-slate-700 text-white transition">
+                ? Nezinu
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="prevStep()" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition">
+                ← Iepriekšējais
+              </button>
+              <button onclick="nextStep()" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-sky-500 hover:opacity-95 text-white text-xs sm:text-sm font-semibold transition">
+                Nākamais →
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const input = document.getElementById('guessInput');
+      if (input && checkResult && checkResult.userGuess) {
+        input.value = checkResult.userGuess;
+      }
+      syncTrivialModeButtons();
+    }
+
+    /**
+     * Atsevišķs spēles režīms: "Triviālie nosaukumi -> Formula"
+     * ar iebūvētu slēdzi "Formula / Nosaukums / Abi" un statusu saglabāšanu.
+     */
+    function rebuildTrivialQueue() {
+      const selectedGroup = document.getElementById('groupSelect')?.value || 'ALL';
+      const q = (document.getElementById('searchBox')?.value || '').trim().toLowerCase();
+
+      const filtered = TRIVIAL_NAMES_SEED.filter((item) => {
+        if (!matchesGroupFilter(item.group, selectedGroup)) return false;
+        if (!q) return true;
+        return `${item.name} ${item.formula} ${item.group} ${item.hint}`.toLowerCase().includes(q);
+      });
+
+      trivialQueue = (filtered.length > 0 ? filtered : TRIVIAL_NAMES_SEED).map((x) => x.id);
+      trivialPos = 0;
+      trivialCheckResult = null;
+      trivialHintOpen = false;
+    }
+
+    function shuffleTrivialQueue() {
+      for (let i = trivialQueue.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [trivialQueue[i], trivialQueue[j]] = [trivialQueue[j], trivialQueue[i]];
+      }
+      trivialPos = 0;
+      trivialCheckResult = null;
+      trivialHintOpen = false;
+      renderTrivialGame();
+      showToast('Triviālo nosaukumu secība samaisīta!', 'info');
+    }
+
+    function normalizeFormulaInput(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/·|\*|•/g, '.')
+        .replace(/₂/g, '2')
+        .replace(/₃/g, '3')
+        .replace(/₄/g, '4')
+        .replace(/₅/g, '5')
+        .replace(/₆/g, '6')
+        .replace(/₇/g, '7')
+        .replace(/₈/g, '8')
+        .replace(/₉/g, '9')
+        .replace(/₀/g, '0')
+        .replace(/\s+/g, '')
+        .trim();
+    }
+
+    function renderTrivialGame() {
+      const mount = document.getElementById('trivialGameMount');
+      if (!mount) return;
+
+      if (trivialQueue.length === 0) rebuildTrivialQueue();
+      if (trivialPos < 0 || trivialPos >= trivialQueue.length) trivialPos = 0;
+
+      const item = TRIVIAL_NAMES_SEED.find((x) => x.id === trivialQueue[trivialPos]) || TRIVIAL_NAMES_SEED[0];
+      const st = trivialStatuses[item.id] || 'unknown';
+      const badge = getStatusChip(st);
+
+      const knownCount = TRIVIAL_NAMES_SEED.filter((x) => trivialStatuses[x.id] === 'known').length;
+
+      // Kā attēlot uzdevuma rādījumu atkarībā no slēdža ("Formula / Nosaukums / Abi")
+      let promptHtml = '';
+      if (trivialDisplayMode === 'formula') {
+        promptHtml = `
+          <div class="text-2xl sm:text-3xl font-extrabold text-sky-700 dark:text-sky-300">${formatChem(item.formula)}</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Rādīta formula — uzraksti / pārbaudi formulu vai nosaukumu</div>
+        `;
+      } else if (trivialDisplayMode === 'name') {
+        promptHtml = `
+          <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">${escapePlain(item.name)}</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Rādīts tikai triviālais nosaukums — uzraksti ķīmisko formulu</div>
+        `;
+      } else {
+        promptHtml = `
+          <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">${escapePlain(item.name)}</div>
+          <div class="text-sm font-mono text-sky-700 dark:text-sky-300 mt-1">Formula: ${formatChem(item.formula)}</div>
+        `;
+      }
+
+      mount.innerHTML = `
+        <div class="max-w-4xl mx-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#10182e] p-5 sm:p-8 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20">
+                Spēles režīms: Triviālie nosaukumi → Formula
+              </span>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                ${escapePlain(item.group)}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                Zinu: ${knownCount}/${TRIVIAL_NAMES_SEED.length}
+              </span>
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                ${trivialPos + 1} / ${trivialQueue.length}
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${badge.cls}">${badge.text}</span>
+            </div>
+          </div>
+
+          <!-- Slēdzis uzdevuma kartītē: Formula / Nosaukums / Abi -->
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 px-3.5 py-2.5">
+            <span class="text-xs font-bold text-slate-600 dark:text-slate-300">
+              Attēlošana (Formula / Nosaukums / Abi):
+            </span>
+            <div class="inline-flex items-center bg-slate-200/70 dark:bg-slate-800 p-0.5 rounded-lg">
+              <button type="button" data-trivial-mode="formula" onclick="setTrivialDisplayMode('formula')" class="trivial-mode-btn px-2.5 py-1 rounded-md text-xs font-semibold transition">
+                Formula
+              </button>
+              <button type="button" data-trivial-mode="name" onclick="setTrivialDisplayMode('name')" class="trivial-mode-btn px-2.5 py-1 rounded-md text-xs font-semibold transition">
+                Nosaukums
+              </button>
+              <button type="button" data-trivial-mode="both" onclick="setTrivialDisplayMode('both')" class="trivial-mode-btn px-2.5 py-1 rounded-md text-xs font-semibold transition">
+                Abi
+              </button>
+            </div>
+          </div>
+
+          <!-- Uzdevuma lauks -->
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-6 text-center">
+            ${promptHtml}
+          </div>
+
+          <!-- Formulu ievade un pārbaude -->
+          <div class="space-y-3">
+            <label for="trivialFormulaInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Uzraksti ķīmisko formulu (piem., Na2CO3·10H2O, Ca(OH)2, NH4NO3, FeS2)
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input
+                id="trivialFormulaInput"
+                type="text"
+                onkeydown="if(event.key==='Enter'){event.preventDefault(); checkTrivialFormula('${item.id}');}"
+                placeholder="Ieraksti formulu..."
+                class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-4 py-3 text-sm sm:text-base font-mono font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+              <button onclick="checkTrivialFormula('${item.id}')" class="px-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm shadow-sm transition shrink-0">
+                Pārbaudīt formulu
+              </button>
+              <button onclick="toggleTrivialHint()" class="px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-sm transition shrink-0">
+                ${trivialHintOpen ? 'Paslēpt mājienu' : 'Mājiens'}
+              </button>
+            </div>
+          </div>
+
+          ${trivialHintOpen ? `
+            <div class="rounded-xl border border-indigo-500/30 bg-indigo-500/5 px-4 py-3 text-xs sm:text-sm text-indigo-900 dark:text-indigo-200">
+              <span class="font-bold">Mājiens:</span> ${escapePlain(item.hint)}
+            </div>
+          ` : ''}
+
+          ${trivialCheckResult ? renderTrivialCheckFeedback(item) : ''}
+
+          <!-- Statusa pogas un pārvietošanās -->
+          <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">Atzīmēt:</span>
+              <button onclick="markTrivialAndNext('${item.id}', 'known')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                ✓ Zinu
+              </button>
+              <button onclick="markTrivialAndNext('${item.id}', 'review')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white transition">
+                ↻ Jāatkārto
+              </button>
+              <button onclick="markTrivialAndNext('${item.id}', 'unknown')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-600 hover:bg-slate-700 text-white transition">
+                ? Nezinu
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="shuffleTrivialQueue()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition">
+                🔀 Samaisīt
+              </button>
+              <button onclick="prevTrivialStep()" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition">
+                ← Iepriekšējais
+              </button>
+              <button onclick="nextTrivialStep()" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-sky-500 hover:opacity-95 text-white text-xs sm:text-sm font-semibold transition">
+                Nākamais →
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const inp = document.getElementById('trivialFormulaInput');
+      if (inp && trivialCheckResult && trivialCheckResult.guess) {
+        inp.value = trivialCheckResult.guess;
+      }
+      syncTrivialModeButtons();
+    }
+
+    function renderTrivialCheckFeedback(item) {
+      const ok = trivialCheckResult.isCorrect;
+      const cls = ok
+        ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-900 dark:text-emerald-100'
+        : 'bg-amber-500/10 border-amber-500/35 text-amber-900 dark:text-amber-100';
+
+      return `
+        <div class="rounded-2xl border p-4 space-y-1.5 ${cls}">
+          <div class="font-bold text-sm">
+            ${ok ? '✓ Pareiza ķīmiskā formula!' : '↻ Pārbaudi pareizo formulu'}
+          </div>
+          <div class="text-xs sm:text-sm">
+            <span class="font-semibold">Triviālais nosaukums:</span> ${escapePlain(item.name)}
+          </div>
+          <div class="text-xs sm:text-sm">
+            <span class="font-semibold">Pareizā formula:</span>
+            <span class="font-extrabold text-sky-700 dark:text-sky-300">${formatChem(item.formula)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function checkTrivialFormula(itemId) {
+      const item = TRIVIAL_NAMES_SEED.find((x) => x.id === itemId);
+      if (!item) return;
+      const inp = document.getElementById('trivialFormulaInput');
+      const guess = inp ? inp.value.trim() : '';
+      const normGuess = normalizeFormulaInput(guess);
+
+      const accepted = [item.formula, ...(item.aliases || [])].map(normalizeFormulaInput);
+      const isCorrect = Boolean(normGuess && accepted.includes(normGuess));
+
+      if (isCorrect) {
+        trivialStatuses[item.id] = 'known';
+        saveTrivialStatuses();
+        updateStats();
+      }
+
+      trivialCheckResult = { isCorrect, guess };
+      renderTrivialGame();
+    }
+
+    function toggleTrivialHint() {
+      trivialHintOpen = !trivialHintOpen;
+      renderTrivialGame();
+    }
+
+    function nextTrivialStep() {
+      if (trivialQueue.length === 0) rebuildTrivialQueue();
+      trivialPos = (trivialPos + 1) % trivialQueue.length;
+      trivialCheckResult = null;
+      trivialHintOpen = false;
+      renderTrivialGame();
+    }
+
+    function prevTrivialStep() {
+      if (trivialQueue.length === 0) rebuildTrivialQueue();
+      trivialPos = (trivialPos - 1 + trivialQueue.length) % trivialQueue.length;
+      trivialCheckResult = null;
+      trivialHintOpen = false;
+      renderTrivialGame();
+    }
+
+    function markTrivialAndNext(itemId, status) {
+      trivialStatuses[itemId] = status;
+      saveTrivialStatuses();
+      nextTrivialStep();
+    }
+
+    function renderReagentCheckBox(step) {
+      const saved = step.reagent.trim();
+      const guess = (checkResult.userGuess || '').trim();
+      const matched = checkResult.isCorrect;
+
+      const boxCls = matched
+        ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-900 dark:text-emerald-100'
+        : 'bg-amber-500/10 border-amber-500/35 text-amber-900 dark:text-amber-100';
+
+      return `
+        <div class="rounded-2xl border p-4 space-y-1.5 ${boxCls}">
+          <div class="font-bold text-sm">
+            ${matched ? '✓ Reaģents / apstākļi sakrīt ar atbilžu lapu!' : '↻ Salīdzini ar atbilžu lapas reaģentu / apstākļiem'}
+          </div>
+          ${guess ? `<div class="text-xs sm:text-sm"><span class="font-semibold">Tava atbilde:</span> ${formatChem(guess)}</div>` : ''}
+          <div class="text-xs sm:text-sm">
+            <span class="font-semibold">Atbilžu lapā:</span>
+            <span class="font-bold text-sky-700 dark:text-sky-300">${formatChem(saved || 'Nav norādīts')}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEquationBox(step) {
+      return `
+        <div class="rounded-2xl border border-sky-500/30 bg-sky-500/5 dark:bg-sky-500/10 p-4 sm:p-5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+              Pilns reakcijas vienādojums (atbilžu lapa)
+            </span>
+            <button onclick="togglePracticeEquation()" class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white">
+              Aizvērt ✕
+            </button>
+          </div>
+          <div class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+            ${formatChem(step.equation || `${step.from} → ${step.to}`)}
+          </div>
+          ${step.note ? `
+            <div class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 pt-1 border-t border-sky-500/15">
+              ${formatChem(step.note)}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function togglePracticeEquation() {
+      equationOpen = !equationOpen;
+      renderPracticeCard();
+    }
+
+    function normalizeChemCompare(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/^\+\s*/, '')
+        .replace(/\s+/g, '')
+        .replace(/→|⇄|⇌/g, '->')
+        .replace(/₂/g, '2')
+        .replace(/₃/g, '3')
+        .replace(/₄/g, '4')
+        .replace(/₅/g, '5')
+        .replace(/₆/g, '6')
+        .replace(/₇/g, '7')
+        .replace(/₈/g, '8')
+        .replace(/₉/g, '9')
+        .replace(/₀/g, '0');
+    }
+
+    function checkGuess(stepId) {
+      const step = steps.find((s) => s.id === stepId);
+      if (!step) return;
+      const guessInput = document.getElementById('guessInput');
+      const userGuess = guessInput ? guessInput.value.trim() : '';
+
+      const normGuess = normalizeChemCompare(userGuess);
+      const normSaved = normalizeChemCompare(step.reagent);
+
+      const isCorrect = Boolean(
+        normSaved &&
+        normGuess &&
+        (normSaved.includes(normGuess) || normGuess.includes(normSaved))
+      );
+
+      checkResult = { isCorrect, userGuess };
+      equationOpen = true;
+      renderPracticeCard();
+    }
+
+    function nextStep() {
+      if (queue.length === 0) return;
+      queuePos = (queuePos + 1) % queue.length;
+      checkResult = null;
+      equationOpen = false;
+      renderPracticeCard();
+    }
+
+    function prevStep() {
+      if (queue.length === 0) return;
+      queuePos = (queuePos - 1 + queue.length) % queue.length;
+      checkResult = null;
+      equationOpen = false;
+      renderPracticeCard();
+    }
+
+    function markAndNext(stepId, newStatus) {
+      const step = steps.find((s) => s.id === stepId);
+      if (step) {
+        step.status = newStatus;
+        saveSteps();
+        updateStats();
+      }
+      nextStep();
+    }
+
+    function setStepStatus(stepId, newStatus) {
+      const step = steps.find((s) => s.id === stepId);
+      if (!step) return;
+      step.status = newStatus;
+      saveSteps();
+      renderAll();
+    }
+
+    function toggleListEquation(stepId) {
+      if (expandedListIds.has(stepId)) {
+        expandedListIds.delete(stepId);
+      } else {
+        expandedListIds.add(stepId);
+      }
+      renderListView();
+    }
+
+    /**
+     * Visu pārvērtību saraksts ar atveramu/slēdzamu vienādojumu katram posmam.
+     */
+    function renderListView() {
+      const mount = document.getElementById('listCardsMount');
+      const empty = document.getElementById('emptyListMount');
+      const summary = document.getElementById('listSummaryText');
+      if (!mount || !empty || !summary) return;
+
+      const filtered = getFilteredSteps();
+      summary.textContent = `Rādīti ${filtered.length} no ${steps.length} pārvērtību posmiem`;
+
+      if (filtered.length === 0) {
+        mount.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      mount.innerHTML = filtered.map((s) => {
+        const badge = getStatusChip(s.status);
+        const isEqOpen = expandedListIds.has(s.id);
+
+        // Atrodam, vai šajā pārvērtībā ir kāds zināms triviālais nosaukums
+        const fullText = `${s.from} ${s.to} ${s.reagent} ${s.equation} ${s.note}`;
+        const matchedTrivial = TRIVIAL_NAMES_SEED.find((tr) =>
+          fullText.toLowerCase().includes(tr.name.toLowerCase())
+        );
+
+        let trivialLineHtml = '';
+        if (matchedTrivial) {
+          if (trivialDisplayMode === 'formula') {
+            trivialLineHtml = `<div class="text-xs text-sky-700 dark:text-sky-300 font-mono">Triviālā formula: ${formatChem(matchedTrivial.formula)}</div>`;
+          } else if (trivialDisplayMode === 'name') {
+            trivialLineHtml = `<div class="text-xs text-indigo-700 dark:text-indigo-300 font-semibold">Triviālais nosaukums: ${escapePlain(matchedTrivial.name)}</div>`;
+          } else {
+            trivialLineHtml = `<div class="text-xs text-slate-600 dark:text-slate-300">Triviālais: <span class="font-semibold">${escapePlain(matchedTrivial.name)}</span> (${formatChem(matchedTrivial.formula)})</div>`;
+          }
+        }
+
+        return `
+          <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#10182e] p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-500/10 px-2.5 py-0.5 rounded-lg">
+                  ${escapePlain(s.group)} ${s.num ? `• Nr. ${escapePlain(s.num)}` : ''}
+                </span>
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${badge.cls}">${badge.text}</span>
+              </div>
+
+              <div class="text-base sm:text-lg font-extrabold flex items-center gap-2 flex-wrap pt-1">
+                <span>${formatChem(s.from)}</span>
+                <span class="text-amber-600 dark:text-amber-300 text-xs sm:text-sm font-mono bg-amber-500/10 px-2 py-0.5 rounded-md">
+                  ${s.reagent ? formatChem(s.reagent) : '?'}
+                </span>
+                <span>→</span>
+                <span class="text-sky-700 dark:text-sky-300">${formatChem(s.to)}</span>
+              </div>
+
+              ${trivialLineHtml}
+
+              <button onclick="toggleListEquation('${s.id}')" class="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline">
+                ${isEqOpen ? '▲ Paslēpt reakcijas vienādojumu' : '▼ Atvērt reakcijas vienādojumu'}
+              </button>
+
+              ${isEqOpen ? `
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-3 space-y-1">
+                  <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">${formatChem(s.equation)}</div>
+                  ${s.note ? `<div class="text-xs text-slate-500 dark:text-slate-400">${formatChem(s.note)}</div>` : ''}
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button onclick="setStepStatus('${s.id}', 'known')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${s.status === 'known' ? 'bg-emerald-600 text-white' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'}">✓ Zinu</button>
+                <button onclick="setStepStatus('${s.id}', 'review')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${s.status === 'review' ? 'bg-amber-500 text-white' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20'}">↻ Jāatkārto</button>
+                <button onclick="setStepStatus('${s.id}', 'unknown')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${s.status === 'unknown' ? 'bg-slate-600 text-white' : 'bg-slate-500/10 text-slate-600 dark:text-slate-300 hover:bg-slate-500/20'}">? Nezinu</button>
+              </div>
+
+              <div class="flex items-center gap-1">
+                <button onclick="openEditStep('${s.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Rediģēt</button>
+                <button onclick="removeStep('${s.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10">Dzēst</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+      syncTrivialModeButtons();
+    }
+
+    function getStatusChip(status) {
+      if (status === 'known') {
+        return { text: '● Zinu', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30' };
+      }
+      if (status === 'review') {
+        return { text: '◐ Jāatkārto', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30' };
+      }
+      return { text: '○ Nezinu', cls: 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border border-slate-500/30' };
+    }
+
+    function openEditStep(id) {
+      const s = steps.find((x) => x.id === id);
+      if (!s) return;
+      document.getElementById('editStepId').value = s.id;
+      document.getElementById('fGroup').value = s.group;
+      document.getElementById('fNum').value = s.num;
+      document.getElementById('fFrom').value = s.from;
+      document.getElementById('fTo').value = s.to;
+      document.getElementById('fReagent').value = s.reagent;
+      document.getElementById('fNote').value = s.equation || s.note;
+      document.getElementById('fStatus').value = s.status;
+
+      document.getElementById('editorHeading').textContent = 'Rediģēt pārvērtību posmu';
+      document.getElementById('saveStepBtn').textContent = 'Saglabāt izmaiņas';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+
+      switchView('manage');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelEdit() {
+      document.getElementById('stepForm').reset();
+      document.getElementById('editStepId').value = '';
+      document.getElementById('editorHeading').textContent = 'Pievienot jaunu pārvērtību posmu';
+      document.getElementById('saveStepBtn').textContent = 'Saglabāt pārvērtību';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+    }
+
+    function submitStepForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editStepId').value.trim();
+      const group = document.getElementById('fGroup').value.trim();
+      const num = document.getElementById('fNum').value.trim();
+      const from = document.getElementById('fFrom').value.trim();
+      const to = document.getElementById('fTo').value.trim();
+      const reagent = document.getElementById('fReagent').value.trim();
+      const eqOrNote = document.getElementById('fNote').value.trim();
+      const status = document.getElementById('fStatus').value;
+
+      if (!group || !from || !to) {
+        showToast('Aizpildi grupu, sākotnējo vielu un gala produktu!', 'error');
+        return;
+      }
+
+      if (editId) {
+        const found = steps.find((x) => x.id === editId);
+        if (found) {
+          Object.assign(found, {
+            group, num, from, to, reagent,
+            equation: eqOrNote.includes('→') || eqOrNote.includes('->') ? eqOrNote : found.equation,
+            note: eqOrNote.includes('→') || eqOrNote.includes('->') ? found.note : eqOrNote,
+            status
+          });
+          showToast('Pārvērtība atjaunināta!', 'success');
+        }
+        cancelEdit();
+      } else {
+        steps.unshift({
+          id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          group,
+          num,
+          from,
+          to,
+          reagent,
+          equation: eqOrNote.includes('→') || eqOrNote.includes('->') ? eqOrNote : `${from} → ${to}`,
+          note: eqOrNote.includes('→') || eqOrNote.includes('->') ? '' : eqOrNote,
+          status
+        });
+        showToast('Jauna pārvērtība pievienota!', 'success');
+      }
+
+      saveSteps();
+      populateGroupSuggestions();
+      rebuildQueue();
+      renderAll();
+    }
+
+    function removeStep(id) {
+      const idx = steps.findIndex((x) => x.id === id);
+      if (idx === -1) return;
+      steps.splice(idx, 1);
+      saveSteps();
+      populateGroupSuggestions();
+      rebuildQueue();
+      renderAll();
+      showToast('Pārvērtība dzēsta.', 'info');
+    }
+
+    function runBulkImport() {
+      const raw = document.getElementById('bulkLinesInput').value || '';
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length === 0) {
+        showToast('Ielīmē vismaz vienu rindu importēšanai.', 'error');
+        return;
+      }
+
+      let updated = 0;
+      let created = 0;
+
+      lines.forEach((line, idx) => {
+        const parts = line.split('|').map((p) => p.trim());
+        const group = parts[0] || 'Importētās pārvērtības';
+        const num = parts[1] || '';
+        const from = parts[2] || line;
+        const to = parts[3] || '?';
+        const reagent = parts[4] || '';
+        const equation = parts[5] || `${from} → ${to}`;
+
+        const existing = steps.find(
+          (s) => s.group.toLowerCase() === group.toLowerCase() && num && s.num.toLowerCase() === num.toLowerCase()
+        );
+
+        if (existing) {
+          if (reagent) existing.reagent = reagent;
+          if (parts[5]) existing.equation = parts[5];
+          if (parts[2]) existing.from = from;
+          if (parts[3]) existing.to = to;
+          updated++;
+        } else {
+          steps.unshift({
+            id: `bulk-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+            group, num, from, to, reagent, equation, note: '',
+            status: 'unknown'
+          });
+          created++;
+        }
+      });
+
+      document.getElementById('bulkLinesInput').value = '';
+      saveSteps();
+      populateGroupSuggestions();
+      rebuildQueue();
+      renderAll();
+      showToast(`Importēts: ${created} jauni, ${updated} atjaunināti posmi.`, 'success');
+    }
+
+    function insertBulkTemplate() {
+      document.getElementById('bulkLinesInput').value = [
+        'IA grupa (Li, Na, K, Cs) | 25 | Na2O2 | H2O2 + NaCl | + 2HCl | Na2O2 + 2HCl → H2O2 + 2NaCl',
+        'IIA grupa (Be, Mg, Ca, Ba) | 28 | CaCO3 | CO2 + CaO | t | CaCO3 ⇄(t) CO2↑ + CaO'
+      ].join('\n');
+    }
+
+    function exportJsonFile() {
+      try {
+        const blob = new Blob([JSON.stringify(steps, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `parvertibas-atbildes-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('JSON fails eksportēts!', 'success');
+      } catch (e) {
+        console.error(e);
+        showToast('Neizdevās eksportēt JSON.', 'error');
+      }
+    }
+
+    function importJsonFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(String(e.target.result || ''));
+          if (!Array.isArray(parsed)) {
+            showToast('Nepareizs JSON formāts.', 'error');
+            return;
+          }
+          steps = parsed.map((item, idx) => ({
+            id: String(item.id || `imp-${Date.now()}-${idx}`),
+            group: String(item.group || 'Importēta grupa'),
+            num: String(item.num || ''),
+            from: String(item.from || ''),
+            to: String(item.to || ''),
+            reagent: String(item.reagent || ''),
+            equation: String(item.equation || ''),
+            note: String(item.note || ''),
+            status: ['known', 'review', 'unknown'].includes(item.status) ? item.status : 'unknown'
+          }));
+          saveSteps();
+          populateGroupSuggestions();
+          rebuildQueue();
+          renderAll();
+          showToast(`Importēti ${steps.length} posmi no JSON!`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('JSON failu neizdevās nolasīt.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function resetToAllDiagramChains() {
+      steps = buildSeedSteps();
+      saveSteps();
+      populateGroupSuggestions();
+      rebuildQueue();
+      renderAll();
+      showToast('Atjaunotas visas reakcijas un reaģenti no atbilžu lapām (13.–25. lpp.)!', 'info');
+    }
+
+    function showToast(msg, type = 'info') {
+      const banner = document.getElementById('toastBanner');
+      const box = document.getElementById('toastBox');
+      const text = document.getElementById('toastMessage');
+      if (!banner || !box || !text) return;
+
+      text.textContent = msg;
+      box.className = 'flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-sm ';
+      if (type === 'success') {
+        box.className += 'bg-emerald-500/15 border-emerald-500/35 text-emerald-800 dark:text-emerald-200';
+      } else if (type === 'error') {
+        box.className += 'bg-rose-500/15 border-rose-500/35 text-rose-800 dark:text-rose-200';
+      } else {
+        box.className += 'bg-sky-500/15 border-sky-500/35 text-sky-800 dark:text-sky-200';
+      }
+
+      banner.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => banner.classList.add('hidden'), 4500);
+    }
+
+    function hideToast() {
+      const banner = document.getElementById('toastBanner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
